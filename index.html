@@ -126,7 +126,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
   <textarea id="planIn" placeholder="הרימון 5, ראש פינה&#10;קצרין, 60&#10;כפר בלום"></textarea>
   <div class="grid2" style="margin-top:8px">
     <div><label for="planDay">יום</label><select id="planDay"></select></div>
-    <div><label for="planStart">יציאה מחוקוק</label><input id="planStart" type="time" value="07:30"></div>
+    <div><label for="planStart">שעת יציאה מחוקוק</label><select id="planStart" dir="ltr" style="text-align:center;font-weight:700"></select></div>
     <div><label for="planStay">דקות לעבודה (ברירת מחדל)</label><input id="planStay" type="number" inputmode="numeric" value="25"></div>
   </div>
   <div class="row" style="margin-top:8px"><button class="pri" id="planRun">תכנן מסלול</button></div>
@@ -492,6 +492,8 @@ async function drawRoute(home,ord,steps){
 $('planDay').addEventListener('change',()=>mapToDay($('planDay').value,Math.floor(mins($('planStart').value||'07:30')/60)));
 $('planRun').addEventListener('click',()=>{$('planRun').disabled=true;planDay().finally(()=>$('planRun').disabled=false)});
 $('planIn').value=store.get('plan','');fillPlanDays();
+{const o=[];for(let m=5*60;m<=14*60;m+=15)o.push(hm(m));$('planStart').innerHTML=o.map(t=>`<option value="${t}">${t}</option>`).join('');$('planStart').value=store.get('pstart','07:30');}
+$('planStart').addEventListener('change',()=>{store.set('pstart',$('planStart').value);mapToDay($('planDay').value,Math.floor(mins($('planStart').value)/60))});
 const PAST=['20.8','24.8','26.8','2.9','3.9','8.9','22.9','24.9','30.9','4.10','5.10','13.10','20.10','29.10','5.11','19.11','20.11','26.11','1.12'];
 $('calIn').value=store.get('cal2',PAST.map(d=>d+'.2026, ראש פינה, טסתי').join('\n'));
 renderSet();render();load();
