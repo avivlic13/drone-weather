@@ -443,7 +443,7 @@ function fillPlanDays(){const sel=$('planDay');const days=[];const t=nowLocal().
   sel.innerHTML=days.map((d,i)=>`<option value="${d}">${i===0?'היום':i===1?'מחר':dayName(d)} ${dmy(d)}</option>`).join('');
   const h=+nowLocal().slice(11,13);if(h>=15)sel.selectedIndex=1;
 }
-const mins=hm=>+hm.slice(0,2)*60+ +hm.slice(3,5);const hm=m=>pad(Math.floor(m/60))+':'+pad(Math.round(m%60));
+const mins=hm=>+hm.slice(0,2)*60+ +hm.slice(3,5);const hm=m=>{const r=Math.round(m/5)*5;return pad(Math.floor(r/60)%24)+':'+pad(r%60)}; // round to 5 min first, then split
 function simulate(order,M,fc,start,stay,day){ // order: indexes 1..n ; 0 is home
   let t=start,prev=0,cost=0;const steps=[];
   for(const k of order){const drv=M[prev][k];t+=drv;const f=fc[k-1];
