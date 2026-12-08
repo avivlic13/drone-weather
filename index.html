@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="מתי טסים">
 <title>מתי טסים</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: field tool, calm and direct, readable in sunlight with one hand.
@@ -74,6 +75,13 @@ details summary{cursor:pointer;font-weight:700;min-height:32px}
 textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:inherit}
 .toast{position:fixed;bottom:16px;inset-inline:16px;max-width:480px;margin:auto;background:var(--sky);color:#fff;padding:12px 16px;border-radius:12px;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
+.mapbox{position:relative;height:min(62vh,440px);border-radius:12px;overflow:hidden;border:1px solid var(--line);direction:ltr}
+#map{position:absolute;inset:0}
+.warr{display:flex;flex-direction:column;align-items:center;font:700 12px/1 Heebo,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff;color:#0b1d2e}
+.warr svg{filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.slider{width:100%;accent-color:var(--acc);min-height:44px}
+.mapctl{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.legend{display:flex;gap:10px;font-size:13px;color:var(--mute);flex-wrap:wrap}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:4px}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
@@ -105,6 +113,16 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
   <div class="days" id="days"></div>
   <p class="mute" style="margin:8px 0" id="sunLine">לחץ על שעה כדי לראות מה כל מודל צופה.</p>
   <div class="hours" id="hours"></div>
+</section>
+
+<section class="card" id="mapCard">
+  <h2>מפת רוחות</h2>
+  <p class="mute" style="margin-top:0">החצים מראים לאן נושבת הרוח, והמספר הוא המשבים במ/ש. הצבע לפי הספים שלך. לחץ על נקודה במפה כדי לקבל עבורה תחזית מלאה.</p>
+  <div class="mapbox"><div id="map"></div></div>
+  <div class="mapctl"><b id="mapTime"></b><span class="mute" id="mapStat"></span></div>
+  <input type="range" class="slider" id="mapSlider" min="0" max="167" value="0" aria-label="שעה במפה">
+  <div class="row"><button id="mapPrev" aria-label="שעה קודמת">→ שעה</button><button id="mapNow">עכשיו</button><button id="mapNext" aria-label="שעה הבאה">שעה ←</button></div>
+  <div class="legend"><span><i class="g"></i>טוב לטוס</span><span><i class="w"></i>זהירות</span><span><i class="n"></i>לא לטוס</span><span id="legAlt"></span></div>
 </section>
 
 <section class="card" id="logCard">
@@ -144,6 +162,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 </main>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
 const MODELS=[{id:'ecmwf_ifs025',name:'ECMWF'},{id:'icon_seamless',name:'ICON'},{id:'gfs_seamless',name:'GFS'}];
@@ -280,7 +299,7 @@ async function geocode(q){
     const j=await r.json();return (j.results||[]).map(x=>({name:x.name+(x.admin1?', '+x.admin1:''),lat:+x.latitude.toFixed(4),lon:+x.longitude.toFixed(4)}))}catch(e){return []}
 }
 function choose(p){cur=p;store.set('cur',cur);if(!places.some(x=>x.lat===p.lat&&x.lon===p.lon)){places.unshift(p);places=places.slice(0,12);store.set('places',places)}
-  $('results').innerHTML='';$('q').value='';data=null;openHour=null;selDay=null;render();load()}
+  $('results').innerHTML='';$('q').value='';data=null;openHour=null;selDay=null;render();load();if(map){map.setView([p.lat,p.lon],Math.max(map.getZoom(),10));drawMap()}}
 
 /* ---------- calibration ---------- */
 function parseDate(s){const m=s.match(/(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?/);if(!m)return null;let y=m[3]?+m[3]:+nowLocal().slice(0,4);if(y<100)y+=2000;return `${y}-${pad(+m[2])}-${pad(+m[1])}`}
@@ -332,9 +351,49 @@ $('calOut').addEventListener('click',e=>{if(e.target.id==='applySugg'&&window._s
 $('setGrid').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const v=parseFloat(e.target.value);if(!isNaN(v)){S[k]=v;store.set('set',S);render();const l=e.target.previousElementSibling;if(/^(wind|gust)/.test(k))l.textContent=SET_LABEL[k]+' ≈ '+Math.round(v*3.6)+' קמ״ש'}});
 $('resetSet').addEventListener('click',()=>{S=Object.assign({},DEF);store.set('set',{});renderSet();render()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur)load()});
+
+/* ---------- wind map ---------- */
+let map=null,mLayer=null,mData=null,mIdx=0,mKey='',mTimer=null,selMk=null;
+function initMap(){
+  if(!window.L){$('mapStat').textContent='המפה לא נטענה – בדוק חיבור';return}
+  const c=cur||{lat:31.9,lon:34.85};
+  map=L.map('map',{zoomControl:true,attributionControl:true}).setView([c.lat,c.lon],cur?11:8);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenStreetMap'}).addTo(map);
+  mLayer=L.layerGroup().addTo(map);
+  map.on('moveend',()=>{clearTimeout(mTimer);mTimer=setTimeout(loadMap,400)});
+  map.on('click',e=>{const p={name:'נקודה במפה '+e.latlng.lat.toFixed(3)+', '+e.latlng.lng.toFixed(3),lat:+e.latlng.lat.toFixed(4),lon:+e.latlng.lng.toFixed(4)};choose(p);toast('נבחר מיקום מהמפה')});
+  loadMap();
+}
+function gridPts(){const b=map.getBounds(),n=map.getSize().x<500?5:7,m=Math.round(n*map.getSize().y/map.getSize().x)||5,pts=[];
+  for(let i=0;i<m;i++)for(let j=0;j<n;j++){pts.push([+(b.getSouth()+(i+.5)*(b.getNorth()-b.getSouth())/m).toFixed(3),+(b.getWest()+(j+.5)*(b.getEast()-b.getWest())/n).toFixed(3)])}return pts}
+async function loadMap(){
+  if(!map)return;const pts=gridPts();const key=pts.map(p=>p.join(',')).join(';');if(key===mKey&&mData)return drawMap();
+  $('mapStat').textContent='טוען…';
+  const u='https://api.open-meteo.com/v1/forecast?latitude='+pts.map(p=>p[0]).join(',')+'&longitude='+pts.map(p=>p[1]).join(',')+'&hourly=wind_speed_10m,wind_speed_80m,wind_gusts_10m,wind_direction_10m,precipitation&timezone=Asia%2FJerusalem&forecast_days=7&wind_speed_unit=ms';
+  try{const r=await fetch(u);if(!r.ok)throw 0;let j=await r.json();if(!Array.isArray(j))j=[j];mData={pts,j};mKey=key;
+    const t=j[0].hourly.time;$('mapSlider').max=t.length-1;if(!mIdx){const nh=nowLocal().slice(0,13);mIdx=Math.max(0,t.findIndex(x=>x.slice(0,13)===nh))}$('mapSlider').value=mIdx;
+    $('mapStat').textContent='מודל: Open-Meteo best match';drawMap()}
+  catch(e){$('mapStat').textContent='לא הצלחתי לטעון רוחות למפה'}
+}
+function drawMap(){
+  if(!mData)return;mLayer.clearLayers();const t=mData.j[0].hourly.time[mIdx];
+  $('mapTime').textContent=(t.slice(0,10)===nowLocal().slice(0,10)?'היום':dayName(t.slice(0,10))+' '+dmy(t.slice(0,10)))+' '+t.slice(11,16);
+  $('legAlt').textContent='רוח עד '+S.alt+' מ׳ · משבים';
+  mData.j.forEach((d,k)=>{const h=d.hourly,i=mIdx;const w10=h.wind_speed_10m[i];if(w10==null)return;
+    const wa=altWind(w10,h.wind_speed_80m?h.wind_speed_80m[i]:null,S.alt);const g=h.wind_gusts_10m[i]!=null?h.wind_gusts_10m[i]+Math.max(0,wa-w10):null;
+    const L0=judge({wa,g,p:h.precipitation[i]}).L;const col=['#1f9d55','#c98a00','#d23b2f'][L0];const rot=(h.wind_direction_10m[i]+180)%360;const sz=20+Math.min(16,wa*1.6);
+    const html=`<div class="warr"><svg width="${sz}" height="${sz}" viewBox="0 0 24 24" style="transform:rotate(${rot}deg)"><path d="M12 2 L19 12 H14.5 V22 H9.5 V12 H5 Z" fill="${col}" stroke="#fff" stroke-width="1.2"/></svg><span>${g==null?f1(wa):f1(g)}</span></div>`;
+    L.marker(mData.pts[k],{icon:L.divIcon({html,className:'',iconSize:[40,52],iconAnchor:[20,26]}),interactive:false,keyboard:false}).addTo(mLayer)});
+  if(cur){if(selMk)selMk.remove();selMk=L.circleMarker([cur.lat,cur.lon],{radius:8,color:'#2b7fd4',weight:3,fillOpacity:.3}).addTo(mLayer)}
+}
+const mStep=d=>{if(!mData)return;mIdx=Math.max(0,Math.min(+$('mapSlider').max,mIdx+d));$('mapSlider').value=mIdx;drawMap()};
+$('mapSlider').addEventListener('input',e=>{mIdx=+e.target.value;drawMap()});
+$('mapPrev').addEventListener('click',()=>mStep(-1));$('mapNext').addEventListener('click',()=>mStep(1));
+$('mapNow').addEventListener('click',()=>{if(!mData)return;const nh=nowLocal().slice(0,13);mIdx=Math.max(0,mData.j[0].hourly.time.findIndex(x=>x.slice(0,13)===nh));$('mapSlider').value=mIdx;drawMap()});
 const PAST=['20.8','24.8','26.8','2.9','3.9','8.9','22.9','24.9','30.9','4.10','5.10','13.10','20.10','29.10','5.11','19.11','20.11','26.11','1.12'];
 $('calIn').value=store.get('cal',PAST.map(d=>d+'.2026, , טסתי').join('\n'));
 renderSet();render();load();
+try{initMap()}catch(e){$('mapStat').textContent='המפה לא נטענה'}
 }
 </script>
 </body>
