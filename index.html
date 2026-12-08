@@ -247,7 +247,7 @@ async function load(force){
   $('nowSub').textContent='טוען תחזית…';
   const u='https://api.open-meteo.com/v1/forecast?latitude='+cur.lat+'&longitude='+cur.lon+'&hourly='+HV.join(',')+'&daily=sunrise,sunset&models='+MODELS.map(m=>m.id).join(',')+'&timezone=Asia%2FJerusalem&forecast_days=7&wind_speed_unit=ms';
   try{const r=await fetch(u);if(!r.ok)throw new Error(r.status);const raw=await r.json();
-    data={raw,at:Date.now()};store.set(key,data);render();loadMeta()}
+    data={raw,at:Date.now()};try{for(const k of Object.keys(localStorage))if(k.startsWith('mt_fc_')&&k!=='mt_'+key){const v=JSON.parse(localStorage.getItem(k));if(!v||Date.now()-v.at>12*3600e3)localStorage.removeItem(k)}}catch(e){}store.set(key,data);render();loadMeta()}
   catch(e){$('nowSub').innerHTML='<span class="err">לא הצלחתי למשוך תחזית'+(cached?' – מוצגת התחזית האחרונה שנשמרה':'')+'. בדוק קליטה ונסה שוב.</span>'}
 }
 async function loadMeta(){
@@ -269,7 +269,7 @@ function render(){
   // summary
   const cH=fut[0];const t=new Date(data.at).toLocaleTimeString('he-IL',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit'});
   $('summary').hidden=false;
-  $('nowLine').innerHTML=cH?`עכשיו: <span style="color:var(--${['go','wa','no'][cH.L]})">${TAG[cH.L]}</span>${cH.day?'':' <span class="mute">(חושך)</span>'}`:'';
+  $('nowLine').innerHTML=!cH?'':cH.day?`עכשיו: <span style="color:var(--${['go','wa','no'][cH.L]})">${TAG[cH.L]}</span>`:'עכשיו מחוץ לשעות העבודה';
   $('nowSub').textContent='התחזית נמשכה ב-'+t+(Date.now()-data.at>3*3600e3?' – ישנה, רענן כשיש קליטה':'');
   const nxt=fut.find(h=>h.day&&h.L===0);
   const wins=[];for(const d of days.slice(0,3)){const dh=fut.filter(h=>h.d===d&&h.day);let s=null;
@@ -312,7 +312,7 @@ function addLog(flew){
 async function geocode(q){
   const m=q.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/)||q.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
   if(m)return [{name:(+m[1]).toFixed(4)+', '+(+m[2]).toFixed(4),lat:+m[1],lon:+m[2]}];
-  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=il,ps&accept-language=he&q='+encodeURIComponent(q));
+  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=il,ps,sy&accept-language=he&q='+encodeURIComponent(q));
     const j=await r.json();if(j.length)return j.map(x=>({name:x.display_name.split(',').slice(0,3).join(',').trim(),lat:+(+x.lat).toFixed(4),lon:+(+x.lon).toFixed(4)}))}catch(e){}
   try{const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=he&countryCode=IL&name='+encodeURIComponent(q));
     const j=await r.json();return (j.results||[]).map(x=>({name:x.name+(x.admin1?', '+x.admin1:''),lat:+x.latitude.toFixed(4),lon:+x.longitude.toFixed(4)}))}catch(e){return []}
@@ -365,7 +365,7 @@ $('results').addEventListener('click',e=>{const b=e.target.closest('[data-r]');i
 $('gpsBtn').addEventListener('click',()=>{if(!navigator.geolocation){toast('המכשיר לא מאפשר מיקום');return}toast('מאתר מיקום…');
   navigator.geolocation.getCurrentPosition(p=>choose({name:'המיקום שלי',lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4)}),()=>toast('לא התקבלה הרשאת מיקום'),{timeout:15000})});
 $('saved').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){places.splice(+d.dataset.del,1);store.set('places',places);render();return}
-  const b=e.target.closest('[data-i]');if(b){cur=places[+b.dataset.i];store.set('cur',cur);data=null;selDay=null;openHour=null;load()}});
+  const b=e.target.closest('[data-i]');if(b){cur=places[+b.dataset.i];store.set('cur',cur);data=null;selDay=null;openHour=null;load();if(map)drawMap()}});
 $('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){selDay=b.dataset.d;openHour=null;render()}});
 $('hours').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){openHour=openHour===b.dataset.t?null:b.dataset.t;render()}});
 document.querySelectorAll('[data-flew]').forEach(b=>b.addEventListener('click',()=>addLog(b.dataset.flew)));
@@ -374,7 +374,7 @@ $('clearLog').addEventListener('click',()=>{if($('clearLog').dataset.sure){log=[
 $('calRun').addEventListener('click',calibrate);
 $('calOut').addEventListener('click',e=>{if(e.target.id==='applySugg'&&window._sugg){Object.assign(S,window._sugg);store.set('set',S);renderSet();render();if(mData){mData.fc=null;drawMap()}toast('הספים עודכנו לפי הימים שלך')}});
 $('setGrid').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const v=parseFloat(e.target.value);if(!isNaN(v)){S[k]=v;store.set('set',S);render();if(mData){mData.fc=null;drawMap()}const l=e.target.previousElementSibling;if(/^(wind|gust)/.test(k))l.textContent=SET_LABEL[k]+' ≈ '+Math.round(v*3.6)+' קמ״ש'}});
-$('resetSet').addEventListener('click',()=>{S=Object.assign({},DEF);store.set('set',{});renderSet();render()});
+$('resetSet').addEventListener('click',()=>{S=Object.assign({},DEF);store.set('set',{});renderSet();render();if(mData){mData.fc=null;drawMap()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur)load()});
 
 /* ---------- wind map ---------- */
@@ -451,8 +451,8 @@ const mins=hm=>+hm.slice(0,2)*60+ +hm.slice(3,5);const hm=m=>{const r=Math.round
 function simulate(order,M,fc,start,stay,day){ // order: indexes 1..n ; 0 is home
   let t=start,prev=0,cost=0;const steps=[];
   for(const k of order){const drv=M[prev][k];t+=drv;const f=fc[k-1];
-    let best=null;for(const w of [0,30,60,90,120]){const a=t+w;const hr=f.hours.find(h=>h.d===day&&+h.hh===Math.floor(a/60));
-      const L=hr?(hr.day?hr.L:3):3;const pen=[0,25,240,400][L]+w;if(!best||pen<best.pen)best={w,L,pen,hr}}
+    let best=null;for(const w of [0,30,60,90,120]){const a=t+w;const hr=f.hours.find(h=>h.d===day&&+h.hh===Math.floor(a/60));const he=f.hours.find(h=>h.d===day&&+h.hh===Math.floor((a+stay[k-1]-1)/60));
+      const L=hr?Math.max(hr.day?hr.L:3,he?(he.day?Math.min(he.L,2):3):3):3;const pen=[0,25,240,400][L]+w;if(!best||pen<best.pen)best={w,L,pen,hr}}
     t+=best.w;steps.push({k,drv,wait:best.w,arr:t,L:best.L,hr:best.hr});cost+=drv+best.pen;t+=stay[k-1];prev=k}
   const back=M[prev][0];cost+=back;return {cost,steps,back,end:t+back};
 }
@@ -479,7 +479,7 @@ async function planDay(){
   const day=$('planDay').value,start=mins($('planStart').value||'07:30'),stay=stops.map(p=>p.stay);
   lastStops=stops;const r=optimise(stops.length,M,fc,start,stay,day);
   const col=['var(--go)','var(--wa)','var(--no)','#7a8794'];const lab=['טוב לטוס','זהירות','לא לטוס','אחרי שעות האור'];
-  const bestDay=k=>{const f=fc[k-1];const c={};f.hours.filter(h=>h.day).forEach(h=>{c[h.d]=(c[h.d]||0)+(h.L===0?1:h.L===1?0.5:0)});const e=Object.entries(c).filter(([d])=>d!==day).sort((a,b)=>b[1]-a[1])[0];return e&&e[1]?dayName(e[0])+' '+dmy(e[0])+' ('+e[1]+' שעות טובות)':null};
+  const bestDay=k=>{const f=fc[k-1];const c={};f.hours.filter(h=>h.day).forEach(h=>{c[h.d]=(c[h.d]||0)+(h.L===0?1:h.L===1?0.5:0)});const e=Object.entries(c).filter(([d])=>d!==day).sort((a,b)=>b[1]-a[1])[0];return e&&e[1]?dayName(e[0])+' '+dmy(e[0])+' (כ-'+Math.round(e[1])+' שעות טיסה)':null};
   const ord=r.o.map(k=>stops[k-1]);const gm='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+HOMEPT.lat+','+HOMEPT.lon+'&destination='+HOMEPT.lat+','+HOMEPT.lon+'&waypoints='+encodeURIComponent(ord.map(p=>p.lat+','+p.lon).join('|'));
   const bad=r.steps.filter(s=>s.L>=2).length;
   out.innerHTML=`<p class="big" style="margin:12px 0 4px">${bad?bad+' נקודות בלי חלון טיסה ביום הזה':'כל הנקודות בחלון טיסה'}</p>
