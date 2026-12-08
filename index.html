@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b2a4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="מתי טסים">
+<title>מתי טסים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: field tool, calm and direct, readable in sunlight with one hand.
+   IDEA: a pilot's go/no-go board, hour strips like a departures board.
+   PICTURE: the hour strip itself, coloured by verdict.
+   COLOUR and TYPE: deep sky navy header, white cards; green/amber/red verdicts; Heebo.
+   LAYOUT: single column, sticky place bar, max 720px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef3f8,#07131f);--card:light-dark(#fff,#0f2133);--ink:light-dark(#0b1d2e,#e7eef5);
+--mute:light-dark(#5a6b7c,#93a6b8);--line:light-dark(#d7e0ea,#1f3449);--sky:#0b2a4a;
+--go:#1f9d55;--go-bg:light-dark(#e3f5ea,#0f2f1f);--wa:#c98a00;--wa-bg:light-dark(#fff3d6,#33280a);
+--no:#d23b2f;--no-bg:light-dark(#fde4e1,#3a1512);--acc:#2b7fd4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Heebo,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sky);color:#fff;padding:14px 16px 12px;padding-top:max(14px,env(safe-area-inset-top))}
+header h1{margin:0;font-size:24px;font-weight:800;line-height:1.1}
+header .sub{font-size:14px;opacity:.8}
+main{max-width:720px;margin:0 auto;padding:12px 12px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+h2{font-size:18px;margin:0 0 8px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>input{flex:1 1 180px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{min-height:36px;border-radius:18px;padding:0 12px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.chip .x{opacity:.7;padding-inline-start:4px}
+.res button{display:block;width:100%;text-align:start;margin-top:6px;font-size:14px;padding:8px 12px;height:auto}
+.mute{color:var(--mute);font-size:14px}
+.big{font-size:22px;font-weight:800;line-height:1.2}
+.days{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+.day{flex:none;scroll-snap-align:start;min-width:84px;text-align:center;padding:6px 8px;height:auto;line-height:1.3}
+.day.on{outline:3px solid var(--acc)}
+.day b{display:block;font-size:14px}.day small{font-size:13px;color:var(--mute)}
+.bar{display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:4px;background:var(--line)}
+.bar i{flex:1}
+.g{background:var(--go)}.w{background:var(--wa)}.n{background:var(--no)}.k{background:var(--line)}
+.hours{display:grid;gap:6px}
+.hr{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;border-radius:10px;padding:8px 10px;border:1px solid var(--line);width:100%;text-align:start;height:auto;min-height:56px}
+.hr.L0{background:var(--go-bg);border-color:var(--go)}.hr.L1{background:var(--wa-bg);border-color:var(--wa)}.hr.L2{background:var(--no-bg);border-color:var(--no)}
+.hr.dark{opacity:.45}
+.hr .t{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+.hr .v{font-size:14px;line-height:1.35}
+.hr .tag{font-size:13px;font-weight:700;white-space:nowrap}
+.dis{display:inline-block;font-size:12px;border:1px dashed currentColor;border-radius:6px;padding:0 5px;margin-inline-start:4px}
+.det{grid-column:1/-1;font-size:13px;border-top:1px solid var(--line);padding-top:6px}
+.det table{width:100%;border-collapse:collapse}.det td,.det th{padding:2px 4px;text-align:start;white-space:nowrap}
+.win{display:grid;gap:6px;margin-top:6px}
+.win div{padding:8px 10px;border-radius:10px;background:var(--go-bg);border-inline-start:5px solid var(--go)}
+.win div.w2{background:var(--wa-bg);border-color:var(--wa)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{font-size:14px;color:var(--mute);display:block}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stat b{display:block;font-size:24px}
+table.log{width:100%;border-collapse:collapse;font-size:14px}table.log td,table.log th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:start}
+.scroll{overflow-x:auto}
+details summary{cursor:pointer;font-weight:700;min-height:32px}
+.err{color:var(--no);font-weight:700}
+textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:inherit}
+.toast{position:fixed;bottom:16px;inset-inline:16px;max-width:480px;margin:auto;background:var(--sky);color:#fff;padding:12px 16px;border-radius:12px;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>מתי טסים</h1>
+  <div class="sub" id="hdrPlace">בחר מיקום כדי לראות חלונות טיסה</div>
+</header>
+<main>
+
+<section class="card" id="placeCard">
+  <h2>מיקום</h2>
+  <form class="row" id="searchForm">
+    <input id="q" type="search" placeholder="כתובת, יישוב, או קואורדינטות 32.08,34.78" autocomplete="off">
+    <button class="pri" type="submit">חפש</button>
+    <button type="button" id="gpsBtn">המיקום שלי</button>
+  </form>
+  <div class="res" id="results"></div>
+  <div class="chips" id="saved"></div>
+</section>
+
+<section class="card" id="summary" hidden>
+  <div class="big" id="nowLine"></div>
+  <div class="mute" id="nowSub"></div>
+  <div class="win" id="windows"></div>
+</section>
+
+<section class="card" id="forecast" hidden>
+  <div class="days" id="days"></div>
+  <p class="mute" style="margin:8px 0" id="sunLine">לחץ על שעה כדי לראות מה כל מודל צופה.</p>
+  <div class="hours" id="hours"></div>
+</section>
+
+<section class="card" id="logCard">
+  <h2>דיווח מהשטח</h2>
+  <p class="mute" style="margin-top:0">אחרי כל עבודה, סמן מה קרה בפועל. ככה תראה עם הזמן כמה התחזית צודקת אצלך.</p>
+  <div class="row">
+    <button class="pri" data-flew="yes">טסתי</button>
+    <button data-flew="wx">לא טסתי – מזג אוויר</button>
+    <button data-flew="other">לא טסתי – סיבה אחרת</button>
+  </div>
+  <div class="stat" id="stats" style="margin-top:12px"></div>
+  <details style="margin-top:8px"><summary>היומן שלי</summary><div class="scroll" id="logTable"></div>
+    <div class="row" style="margin-top:8px"><button id="copyLog">העתק יומן (גיבוי)</button><button id="clearLog">מחק יומן</button></div>
+  </details>
+</section>
+
+<section class="card" id="calCard">
+  <h2>כיול לפי ימי עבודה קודמים</h2>
+  <p class="mute" style="margin-top:0">שורה לכל יום: תאריך, יישוב, טסתי / לא טסתי. אפשר להוסיף שעה. בלי יישוב, נבדק המיקום שבחרת למעלה. האפליקציה מושכת את הרוח שהייתה באותו יום.</p>
+  <textarea id="calIn" placeholder="3.12.2026, רעננה, טסתי&#10;5.12.2026 10:00, חדרה, לא טסתי"></textarea>
+  <div class="row" style="margin-top:8px"><button class="pri" id="calRun">בדוק</button></div>
+  <div id="calOut"></div>
+</section>
+
+<section class="card">
+  <details id="setDet"><summary>ספים והגדרות</summary>
+  <p class="mute">ברירות המחדל הן הערכה התחלתית שלי, לא נתון שלך. 1 מ/ש ≈ 3.6 קמ״ש. הרחפן עומד לפי היצרן ברוח של עד 12 מ/ש (43 קמ״ש), ולפי דיווחי טייסים התראת High wind velocity מופיעה בסביבות 10 מ/ש, לכן ברירת המחדל עוצרת ב-9. שנה לפי הניסיון שלך, או החל את ההצעה ממסך הכיול.</p>
+  <div class="grid2" id="setGrid"></div>
+  <div class="row" style="margin-top:10px"><button id="resetSet">חזור לברירת מחדל</button></div>
+  </details>
+</section>
+
+<section class="card mute" id="srcCard">
+  <b>מקור הנתונים:</b> Open-Meteo, שלושה מודלים עצמאיים: ECMWF (אירופה), ICON (גרמניה), GFS (ארה״ב). הפסיקה בכל שעה היא לפי רוב המודלים, ומסומן "חלוקים" כשהם לא מסכימים. הרוח נבדקת לכל טווח הגבהים מהקרקע ועד גובה הטיסה (50 מ׳), והפסיקה לפי הגובה הסוער ביותר בטווח. החישוב מבוסס על התחזית ל-10 ול-80 מטר.
+  <div id="srcMeta" style="margin-top:6px"></div>
+</section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const MODELS=[{id:'ecmwf_ifs025',name:'ECMWF'},{id:'icon_seamless',name:'ICON'},{id:'gfs_seamless',name:'GFS'}];
+const HV=['temperature_2m','precipitation','precipitation_probability','wind_speed_10m','wind_speed_80m','wind_gusts_10m','wind_direction_10m','visibility'];
+const DEF={alt:50,windW:5.5,windN:7.5,gustW:7,gustN:9,rainW:0.1,rainN:0.3,probW:40,probN:80,visW:5,visN:2,tMin:0,tMax:40,sunA:30,sunB:40};
+const SET_LABEL={alt:'גובה טיסה טיפוסי (מ׳)',windW:'רוח בגובה – זהירות מ- (מ/ש)',windN:'רוח בגובה – לא לטוס מ- (מ/ש)',gustW:'משבים – זהירות מ- (מ/ש)',gustN:'משבים – לא לטוס מ- (מ/ש)',rainW:'גשם – זהירות מ- (מ״מ/שעה)',rainN:'גשם – לא לטוס מ- (מ״מ/שעה)',probW:'סיכוי גשם – זהירות מ- (%)',probN:'סיכוי גשם – לא לטוס מ- (%)',visW:'ראות – זהירות מתחת ל- (ק״מ)',visN:'ראות – לא לטוס מתחת ל- (ק״מ)',tMin:'טמפ׳ מינימום (°C)',tMax:'טמפ׳ מקסימום (°C)',sunA:'מתחיל לעבוד דקות אחרי הזריחה',sunB:'מסיים דקות לפני השקיעה'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('mt_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('mt_'+k,JSON.stringify(v))}catch(e){}}};
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)};
+const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+const pad=n=>String(n).padStart(2,'0');
+const nowLocal=()=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());const g=t=>p.find(x=>x.type===t).value;return `${g('year')}-${g('month')}-${g('day')}T${g('hour')==='24'?'00':g('hour')}:${g('minute')}`};
+const dayName=d=>{const [y,m,dd]=d.split('-').map(Number);return DAYS[new Date(Date.UTC(y,m-1,dd)).getUTCDay()]};
+const dmy=d=>{const [y,m,dd]=d.split('-');return `${+dd}.${+m}`};
+
+let S=Object.assign({},DEF,store.get('set',{}));
+let places=store.get('places',[]);let cur=store.get('cur',null);
+let data=null,selDay=null,openHour=null;
+let log=store.get('log',[]);
+
+/* ---------- verdict ---------- */
+function altWind(v10,v80,h){if(v10==null)return null;let a=0.14;if(v80!=null&&v10>0.5){a=Math.log(v80/v10)/Math.log(8);a=Math.max(-0.2,Math.min(0.4,a))}return Math.max(v10,v10*Math.pow(h/10,a))} // worst wind anywhere between 10 m and the flight altitude
+function judge(x){ // x: per-model values for one hour
+  const r=[];let L=0;const up=(l,msg)=>{if(l>0)r.push(msg);L=Math.max(L,l)};
+  if(x.wa!=null)up(x.wa>=S.windN?2:x.wa>=S.windW?1:0,'רוח '+x.wa.toFixed(1));
+  if(x.g!=null)up(x.g>=S.gustN?2:x.g>=S.gustW?1:0,'משבים '+x.g.toFixed(1));
+  if(x.p!=null)up(x.p>=S.rainN?2:x.p>=S.rainW?1:0,'גשם '+x.p.toFixed(1)+' מ״מ');
+  if(x.pp!=null)up(x.pp>=S.probN?2:x.pp>=S.probW?1:0,'סיכוי גשם '+Math.round(x.pp)+'%');
+  if(x.vis!=null){const k=x.vis/1000;up(k<S.visN?2:k<S.visW?1:0,'ראות '+k.toFixed(1)+' ק״מ')}
+  if(x.t!=null)up(x.t<S.tMin||x.t>S.tMax?2:0,'טמפ׳ '+Math.round(x.t)+'°');
+  return {L,r};
+}
+function build(raw){
+  const h=raw.hourly,times=h.time,out=[];
+  const get=(v,m)=>{const a=h[v+'_'+m];return a?a:null};
+  const dk=Object.keys(raw.daily||{});const sr=raw.daily[dk.find(k=>k.startsWith('sunrise'))]||[],ss=raw.daily[dk.find(k=>k.startsWith('sunset'))]||[];
+  const sun={};(raw.daily.time||[]).forEach((d,i)=>sun[d]=[sr[i],ss[i]]);
+  times.forEach((t,i)=>{
+    const per=[];
+    for(const m of MODELS){const v=n=>{const a=get(n,m.id);return a&&a[i]!=null?a[i]:null};
+      const w10=v('wind_speed_10m');if(w10==null)continue;
+      const wa=altWind(w10,v('wind_speed_80m'),S.alt);const g10=v('wind_gusts_10m');
+      const x={m:m.name,w10,wa,g:g10!=null?g10+Math.max(0,wa-w10):null,p:v('precipitation'),pp:v('precipitation_probability'),vis:v('visibility'),t:v('temperature_2m'),dir:v('wind_direction_10m')};
+      Object.assign(x,judge(x));per.push(x)}
+    if(!per.length)return;
+    const Ls=per.map(p=>p.L).sort((a,b)=>a-b);
+    const L=Ls.length%2?Ls[(Ls.length-1)/2]:Ls[Ls.length/2]; // median, ties go to the worse
+    const d=t.slice(0,10),s=sun[d];const mn=x=>+x.slice(11,13)*60+ +x.slice(14,16);const st=mn(t);const day=s?(st>=mn(s[0])+S.sunA-30&&st+60<=mn(s[1])-S.sunB+30):true;
+    const med=k=>{const a=per.map(p=>p[k]).filter(v=>v!=null).sort((a,b)=>a-b);return a.length?a[Math.floor(a.length/2)]:null};
+    const reasons=[...new Set(per.filter(p=>p.L===L).flatMap(p=>p.r))];
+    out.push({t,d,hh:t.slice(11,13),L,dis:Ls[Ls.length-1]-Ls[0],per,day,wa:med('wa'),g:med('g'),p:med('p'),pp:med('pp'),vis:med('vis'),reasons})});
+  return {hours:out,sun};
+}
+const TAG=['טוב לטוס','זהירות','לא לטוס'];const CLS=['g','w','n'];
+
+/* ---------- fetch ---------- */
+async function load(force){
+  if(!cur){render();return}
+  const key='fc_'+cur.lat.toFixed(3)+','+cur.lon.toFixed(3);const cached=store.get(key,null);
+  if(cached&&!force&&Date.now()-cached.at<45*60e3){data=cached;render();return}
+  if(cached){data=cached;render()}
+  $('nowSub').textContent='טוען תחזית…';
+  const u='https://api.open-meteo.com/v1/forecast?latitude='+cur.lat+'&longitude='+cur.lon+'&hourly='+HV.join(',')+'&daily=sunrise,sunset&models='+MODELS.map(m=>m.id).join(',')+'&timezone=Asia%2FJerusalem&forecast_days=7&wind_speed_unit=ms';
+  try{const r=await fetch(u);if(!r.ok)throw new Error(r.status);const raw=await r.json();
+    data={raw,at:Date.now()};store.set(key,data);render();loadMeta()}
+  catch(e){$('nowSub').innerHTML='<span class="err">לא הצלחתי למשוך תחזית'+(cached?' – מוצגת התחזית האחרונה שנשמרה':'')+'. בדוק קליטה ונסה שוב.</span>'}
+}
+async function loadMeta(){
+  const ids=[['ecmwf_ifs025','ECMWF'],['dwd_icon','ICON'],['ncep_gfs013','GFS']];const parts=[];
+  for(const [id,n] of ids){try{const r=await fetch('https://api.open-meteo.com/data/'+id+'/static/meta.json');if(!r.ok)continue;const j=await r.json();
+    if(j.last_run_initialisation_time){const d=new Date(j.last_run_initialisation_time*1000);parts.push(n+': ריצה של '+d.toLocaleString('he-IL',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit',day:'numeric',month:'numeric'}))}}catch(e){}}
+  if(parts.length)$('srcMeta').textContent='עדכון אחרון של המודלים: '+parts.join(' · ');
+}
+
+/* ---------- render ---------- */
+function render(){
+  $('hdrPlace').textContent=cur?cur.name:'בחר מיקום כדי לראות חלונות טיסה';
+  $('saved').innerHTML=places.map((p,i)=>`<button class="chip${cur&&p.lat===cur.lat&&p.lon===cur.lon?' on':''}" data-i="${i}">${esc(p.name)}<span class="x" data-del="${i}" aria-label="הסר">✕</span></button>`).join('');
+  renderLog();
+  if(!data||!cur){$('summary').hidden=$('forecast').hidden=true;return}
+  const {hours}=build(data.raw);const now=nowLocal();const nowH=now.slice(0,13);
+  const fut=hours.filter(h=>h.t.slice(0,13)>=nowH);
+  const days=[...new Set(fut.map(h=>h.d))];if(!days.includes(selDay))selDay=days[0];
+  // summary
+  const cH=fut[0];const t=new Date(data.at).toLocaleTimeString('he-IL',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit'});
+  $('summary').hidden=false;
+  $('nowLine').innerHTML=cH?`עכשיו: <span style="color:var(--${['go','wa','no'][cH.L]})">${TAG[cH.L]}</span>${cH.day?'':' <span class="mute">(חושך)</span>'}`:'';
+  $('nowSub').textContent='התחזית נמשכה ב-'+t+(Date.now()-data.at>3*3600e3?' – ישנה, רענן כשיש קליטה':'');
+  const nxt=fut.find(h=>h.day&&h.L===0);
+  const wins=[];for(const d of days.slice(0,3)){const dh=fut.filter(h=>h.d===d&&h.day);let s=null;
+    dh.forEach((h,i)=>{const ok=h.L<2;if(ok&&!s)s={a:h,b:h,w:h.L,dis:h.dis};else if(ok){s.b=h;s.w=Math.max(s.w,h.L);s.dis=Math.max(s.dis,h.dis)}if((!ok||i===dh.length-1)&&s){wins.push({d,...s});s=null}})}
+  $('windows').innerHTML=(nxt?'':'<div class="w2">אין שעה "טובה לטוס" מלאה ב-7 הימים הקרובים לפי הספים שלך.</div>')+
+    wins.map(w=>`<div class="${w.w?'w2':''}"><b>${w.d===now.slice(0,10)?'היום':dayName(w.d)+' '+dmy(w.d)}</b> <span dir="ltr">${w.a.hh}:00–${pad(+w.b.hh+1)}:00</span> · ${w.w?'אפשרי בזהירות':'טוב לטוס'}${w.dis>=1?' <span class="dis">המודלים חלוקים</span>':''}</div>`).join('')+
+    (wins.length?'':'<div class="w2">אין חלון טיסה בשעות האור בשלושת הימים הקרובים.</div>');
+  // days
+  $('forecast').hidden=false;
+  $('days').innerHTML=days.map(d=>{const dh=hours.filter(h=>h.d===d&&h.day);const c=[0,1,2].map(l=>dh.filter(h=>h.L===l).length);
+    return `<button class="day${d===selDay?' on':''}" data-d="${d}"><b>${d===now.slice(0,10)?'היום':dayName(d)}</b><small>${dmy(d)} · ${c[0]} שע׳ טובות</small><span class="bar">${dh.map(h=>`<i class="${CLS[h.L]}"></i>`).join('')}</span></button>`}).join('');
+  const list=hours.filter(h=>h.d===selDay&&h.day&&(h.d!==now.slice(0,10)||h.t.slice(0,13)>=nowH));const sd=build(data.raw).sun[selDay];
+  $('sunLine').innerHTML=(sd?'זריחה <span dir="ltr">'+esc(sd[0].slice(11,16))+'</span> · שקיעה <span dir="ltr">'+esc(sd[1].slice(11,16))+'</span> · ':'')+'מוצגות שעות העבודה שלך בלבד (אפשר לשנות בהגדרות). לחץ על שעה כדי לראות מה כל מודל צופה.';
+  $('hours').innerHTML=list.map(h=>`<button class="hr L${h.L}${h.day?'':' dark'}" data-t="${h.t}">
+    <span class="t">${h.hh}:00</span>
+    <span class="v">רוח עד ${S.alt} מ׳ ${f1(h.wa)} · משבים ${f1(h.g)} מ/ש<br>גשם ${h.p==null?'–':h.p.toFixed(1)} מ״מ${h.pp!=null?' ('+Math.round(h.pp)+'%)':''} · ראות ${h.vis==null?'–':(h.vis/1000>=10?'10+':(h.vis/1000).toFixed(1))} ק״מ</span>
+    <span class="tag" style="color:var(--${['go','wa','no'][h.L]})">${h.day?TAG[h.L]:'חושך'}${h.dis?'<br><span class="dis">חלוקים</span>':''}</span>
+    ${openHour===h.t?detail(h):''}</button>`).join('')||'<p class="mute">אין עוד שעות אור היום.</p>';
+}
+const f1=v=>v==null?'–':v.toFixed(1);
+function detail(h){return `<span class="det">${h.reasons.length?'<b>סיבה:</b> '+esc(h.reasons.join(', '))+'<br>':''}<table><tr><th>מודל</th><th>רוח 10 מ׳</th><th>רוח עד ${S.alt} מ׳</th><th>משבים</th><th>גשם</th><th></th></tr>${h.per.map(p=>`<tr><td>${p.m}</td><td>${f1(p.w10)}</td><td>${f1(p.wa)}</td><td>${f1(p.g)}</td><td>${p.p==null?'–':p.p.toFixed(1)}</td><td style="color:var(--${['go','wa','no'][p.L]})">${TAG[p.L]}</td></tr>`).join('')}</table></span>`}
+
+/* ---------- log ---------- */
+function renderLog(){
+  const scored=log.filter(e=>e.flew!=='other'&&e.L!=null);
+  const ok=scored.filter(e=>(e.flew==='yes'&&e.L<2)||(e.flew==='wx'&&e.L>=1)).length;
+  const opt=scored.filter(e=>e.flew==='wx'&&e.L===0).length,pes=scored.filter(e=>e.flew==='yes'&&e.L===2).length;
+  $('stats').innerHTML=`<div><b>${scored.length?Math.round(ok/scored.length*100)+'%':'–'}</b><span class="mute">התחזית צדקה (${ok}/${scored.length})</span></div><div><b>${opt}</b><span class="mute">אמרה טוב ולא טסת</span></div><div><b>${pes}</b><span class="mute">אמרה לא לטוס וטסת</span></div>`;
+  const F={yes:'טסתי',wx:'לא – מזג אוויר',other:'לא – אחר'};
+  $('logTable').innerHTML=log.length?`<table class="log"><tr><th>מתי</th><th>איפה</th><th>בפועל</th><th>תחזית</th></tr>${log.slice().reverse().map(e=>`<tr><td>${esc(dmy(e.t.slice(0,10)))} ${esc(e.t.slice(11,16))}</td><td>${esc(e.place)}</td><td>${F[e.flew]||''}</td><td>${e.L==null?'–':TAG[e.L]}${e.wa!=null?' · '+f1(e.wa)+'/'+f1(e.g):''}</td></tr>`).join('')}</table>`:'<p class="mute">עוד אין דיווחים.</p>';
+}
+function addLog(flew){
+  if(!cur){toast('בחר קודם מיקום');return}
+  const now=nowLocal();let h=null;if(data){const {hours}=build(data.raw);h=hours.find(x=>x.t.slice(0,13)===now.slice(0,13))}
+  log.push({t:now,place:cur.name,lat:cur.lat,lon:cur.lon,flew,L:h?h.L:null,wa:h?h.wa:null,g:h?h.g:null,p:h?h.p:null});
+  store.set('log',log);renderLog();toast('נשמר. תודה!');
+}
+
+/* ---------- geocode ---------- */
+async function geocode(q){
+  const m=q.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/)||q.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+  if(m)return [{name:(+m[1]).toFixed(4)+', '+(+m[2]).toFixed(4),lat:+m[1],lon:+m[2]}];
+  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=il,ps&accept-language=he&q='+encodeURIComponent(q));
+    const j=await r.json();if(j.length)return j.map(x=>({name:x.display_name.split(',').slice(0,3).join(',').trim(),lat:+(+x.lat).toFixed(4),lon:+(+x.lon).toFixed(4)}))}catch(e){}
+  try{const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=he&countryCode=IL&name='+encodeURIComponent(q));
+    const j=await r.json();return (j.results||[]).map(x=>({name:x.name+(x.admin1?', '+x.admin1:''),lat:+x.latitude.toFixed(4),lon:+x.longitude.toFixed(4)}))}catch(e){return []}
+}
+function choose(p){cur=p;store.set('cur',cur);if(!places.some(x=>x.lat===p.lat&&x.lon===p.lon)){places.unshift(p);places=places.slice(0,12);store.set('places',places)}
+  $('results').innerHTML='';$('q').value='';data=null;openHour=null;selDay=null;render();load()}
+
+/* ---------- calibration ---------- */
+function parseDate(s){const m=s.match(/(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?/);if(!m)return null;let y=m[3]?+m[3]:+nowLocal().slice(0,4);if(y<100)y+=2000;return `${y}-${pad(+m[2])}-${pad(+m[1])}`}
+async function calibrate(){
+  const lines=$('calIn').value.split('\n').map(s=>s.trim()).filter(Boolean);const out=$('calOut');if(!lines.length)return;
+  out.innerHTML='<p class="mute">בודק '+lines.length+' ימים…</p>';const rows=[];
+  for(const ln of lines){const parts=ln.split(/[,،]/).map(s=>s.trim());const d=parseDate(parts[0]||'');const hm=(parts[0]||'').match(/(\d{1,2}):(\d{2})/);
+    const flew=/לא/.test(ln)?(/רוח|גשם|מזג|ראות|ערפל/.test(ln)?'wx':'no'):'yes';
+    let place=parts[1]||'';if(/^טס|^לא/.test(place))place='';const row={ln,d,flew,place:place||(cur?cur.name:'')};rows.push(row);
+    if(!d||(!place&&!cur)){row.err='חסר תאריך או יישוב';continue}
+    const g=place?await geocode(place):[cur];if(!g.length){row.err='לא מצאתי את '+place;continue}
+    try{const u='https://historical-forecast-api.open-meteo.com/v1/forecast?latitude='+g[0].lat+'&longitude='+g[0].lon+'&start_date='+d+'&end_date='+d+'&hourly=wind_speed_10m,wind_speed_80m,wind_gusts_10m,precipitation&timezone=Asia%2FJerusalem&wind_speed_unit=ms';
+      const j=await (await fetch(u)).json();const h=j.hourly;if(!h)throw 0;
+      const idx=h.time.map((t,i)=>i).filter(i=>{const hh=+h.time[i].slice(11,13);return hm?hh===+hm[1]:hh>=8&&hh<=16});
+      const wa=idx.map(i=>altWind(h.wind_speed_10m[i],h.wind_speed_80m?h.wind_speed_80m[i]:null,S.alt)).filter(v=>v!=null);
+      const gs=idx.map(i=>h.wind_gusts_10m[i]).filter(v=>v!=null);const pr=idx.map(i=>h.precipitation[i]).filter(v=>v!=null);
+      row.wa=Math.min(...wa);row.waMax=Math.max(...wa);row.g=Math.min(...gs);row.gMax=Math.max(...gs);row.p=pr.reduce((a,b)=>a+b,0)}
+    catch(e){row.err='אין נתונים לתאריך הזה'}}
+  const F={yes:'טסתי',wx:'לא – מזג אוויר',no:'לא – אחר'};
+  const flewG=rows.filter(r=>r.flew==='yes'&&r.g!=null).map(r=>r.g),wxG=rows.filter(r=>r.flew==='wx'&&r.g!=null).map(r=>r.g);
+  let sug='';if(flewG.length)sug+=`<p>בימים שטסת, גם בשעה הכי שקטה היו משבים של עד <b>${Math.max(...flewG).toFixed(1)} מ/ש</b>.`;
+  if(wxG.length)sug+=` בימים שלא טסת בגלל מזג אוויר, גם בשעה הכי שקטה היו משבים של <b>${Math.min(...wxG).toFixed(1)} מ/ש</b> לפחות.`;
+  if(sug)sug+=` הסף הנוכחי שלך ל"לא לטוס": ${S.gustN} מ/ש.</p>`;
+  const okG=rows.filter(r=>r.flew==='yes'&&r.g!=null).map(r=>r.g).sort((a,b)=>a-b),okW=rows.filter(r=>r.flew==='yes'&&r.wa!=null).map(r=>r.wa).sort((a,b)=>a-b);
+  window._sugg=null;if(okG.length>=3){const q=a=>a[Math.min(a.length-1,Math.floor(a.length*0.9))];const gW=Math.round(q(okG)*2)/2,wW=Math.round(q(okW)*2)/2;const gN=Math.min(gW+2,9),wN=Math.min(wW+2,7.5),gW2=Math.min(gW,gN-1.5),wW2=Math.min(wW,wN-1.5);window._sugg={gustW:gW2,gustN:gN,windW:wW2,windN:wN};
+    sug+=`<p>הצעה לפי הימים שלך: זהירות ממשבים של ${gW2} מ/ש ומרוח של ${wW2} מ/ש בגובה, לא לטוס מ-${gN} ו-${wN} (לא יותר מ-9 מ/ש במשבים, כדי להישאר רחוק מהתראת הרוח של הרחפן). <button id="applySugg" class="pri">החל את ההצעה</button></p>`}
+  out.innerHTML=sug+`<div class="scroll"><table class="log"><tr><th>יום</th><th>איפה</th><th>בפועל</th><th>רוח בגובה</th><th>משבים</th><th>גשם</th></tr>${rows.map(r=>`<tr><td>${r.d?esc(dmy(r.d)):''}</td><td>${esc(r.place)}</td><td>${F[r.flew]}</td>${r.err?`<td colspan="3" class="err">${esc(r.err)}</td>`:`<td dir="ltr">${f1(r.wa)}–${f1(r.waMax)}</td><td dir="ltr">${f1(r.g)}–${f1(r.gMax)}</td><td>${r.p.toFixed(1)}</td>`}</tr>`).join('')}</table></div><p class="mute">הטווח הוא מהשעה השקטה לסוערת בין 08:00 ל-17:00 (או בשעה שציינת). מקור: Open-Meteo, תחזיות היסטוריות.</p>`;
+  store.set('cal',$('calIn').value);
+}
+
+/* ---------- settings ---------- */
+function renderSet(){$('setGrid').innerHTML=Object.keys(DEF).map(k=>`<div><label for="s_${k}">${SET_LABEL[k]}${/^(wind|gust)/.test(k)?' ≈ '+Math.round(S[k]*3.6)+' קמ״ש':''}</label><input id="s_${k}" data-k="${k}" type="number" inputmode="decimal" step="0.1" value="${S[k]}"></div>`).join('')}
+
+/* ---------- events ---------- */
+$('searchForm').addEventListener('submit',async e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;$('results').innerHTML='<p class="mute">מחפש…</p>';
+  const r=await geocode(q);window._res=r;$('results').innerHTML=r.length?r.map((p,i)=>`<button type="button" data-r="${i}">${esc(p.name)}</button>`).join(''):'<p class="err">לא נמצא. נסה שם יישוב או קואורדינטות.</p>'});
+$('results').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)choose(window._res[+b.dataset.r])});
+$('gpsBtn').addEventListener('click',()=>{if(!navigator.geolocation){toast('המכשיר לא מאפשר מיקום');return}toast('מאתר מיקום…');
+  navigator.geolocation.getCurrentPosition(p=>choose({name:'המיקום שלי',lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4)}),()=>toast('לא התקבלה הרשאת מיקום'),{timeout:15000})});
+$('saved').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){places.splice(+d.dataset.del,1);store.set('places',places);render();return}
+  const b=e.target.closest('[data-i]');if(b){cur=places[+b.dataset.i];store.set('cur',cur);data=null;selDay=null;openHour=null;load()}});
+$('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){selDay=b.dataset.d;openHour=null;render()}});
+$('hours').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){openHour=openHour===b.dataset.t?null:b.dataset.t;render()}});
+document.querySelectorAll('[data-flew]').forEach(b=>b.addEventListener('click',()=>addLog(b.dataset.flew)));
+$('copyLog').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(log));toast('היומן הועתק')}catch(e){toast('ההעתקה נחסמה')}});
+$('clearLog').addEventListener('click',()=>{if($('clearLog').dataset.sure){log=[];store.set('log',log);renderLog();$('clearLog').textContent='מחק יומן';delete $('clearLog').dataset.sure}else{$('clearLog').dataset.sure=1;$('clearLog').textContent='בטוח? לחץ שוב'}});
+$('calRun').addEventListener('click',calibrate);
+$('calOut').addEventListener('click',e=>{if(e.target.id==='applySugg'&&window._sugg){Object.assign(S,window._sugg);store.set('set',S);renderSet();render();toast('הספים עודכנו לפי הימים שלך')}});
+$('setGrid').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const v=parseFloat(e.target.value);if(!isNaN(v)){S[k]=v;store.set('set',S);render();const l=e.target.previousElementSibling;if(/^(wind|gust)/.test(k))l.textContent=SET_LABEL[k]+' ≈ '+Math.round(v*3.6)+' קמ״ש'}});
+$('resetSet').addEventListener('click',()=>{S=Object.assign({},DEF);store.set('set',{});renderSet();render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur)load()});
+const PAST=['20.8','24.8','26.8','2.9','3.9','8.9','22.9','24.9','30.9','4.10','5.10','13.10','20.10','29.10','5.11','19.11','20.11','26.11','1.12'];
+$('calIn').value=store.get('cal',PAST.map(d=>d+'.2026, , טסתי').join('\n'));
+renderSet();render();load();
+}
+</script>
+</body>
+</html>
