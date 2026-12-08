@@ -82,6 +82,11 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 .slider{width:100%;accent-color:var(--acc);min-height:44px}
 .mapctl{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
 .legend{display:flex;gap:10px;font-size:13px;color:var(--mute);flex-wrap:wrap}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:4px}
+.stop{display:grid;grid-template-columns:34px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.stop .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800}
+.stop .when{font-weight:800;font-variant-numeric:tabular-nums}
+.drive{font-size:13px;color:var(--mute);padding:2px 0 2px 0;padding-inline-start:44px}
+.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);color:inherit;text-decoration:none;font-weight:700}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
@@ -113,6 +118,19 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
   <div class="days" id="days"></div>
   <p class="mute" style="margin:8px 0" id="sunLine">לחץ על שעה כדי לראות מה כל מודל צופה.</p>
   <div class="hours" id="hours"></div>
+</section>
+
+<section class="card" id="planCard">
+  <h2>תכנון יום עבודה</h2>
+  <p class="mute" style="margin-top:0">כתובת בכל שורה. המסלול מתחיל ומסתיים בקיבוץ חוקוק, ומסודר כך שתיסע כמה שפחות ותגיע לכל נקודה בשעה שאפשר לטוס בה.</p>
+  <textarea id="planIn" placeholder="הרימון 5, ראש פינה&#10;קצרין&#10;כפר בלום"></textarea>
+  <div class="grid2" style="margin-top:8px">
+    <div><label for="planDay">יום</label><select id="planDay"></select></div>
+    <div><label for="planStart">יציאה מחוקוק</label><input id="planStart" type="time" value="07:30"></div>
+    <div><label for="planStay">דקות בכל עבודה</label><input id="planStay" type="number" inputmode="numeric" value="25"></div>
+  </div>
+  <div class="row" style="margin-top:8px"><button class="pri" id="planRun">תכנן מסלול</button></div>
+  <div id="planOut"></div>
 </section>
 
 <section class="card" id="mapCard">
@@ -391,6 +409,67 @@ $('mapHome').addEventListener('click',()=>map&&map.fitBounds(HOME));
 $('mapSlider').addEventListener('input',e=>{mIdx=+e.target.value;drawMap()});
 $('mapPrev').addEventListener('click',()=>mStep(-1));$('mapNext').addEventListener('click',()=>mStep(1));
 $('mapNow').addEventListener('click',()=>{if(!mData)return;const nh=nowLocal().slice(0,13);mIdx=Math.max(0,mData.j[0].hourly.time.findIndex(x=>x.slice(0,13)===nh));$('mapSlider').value=mIdx;drawMap()});
+
+/* ---------- day planner ---------- */
+const HOMEPT={name:'קיבוץ חוקוק',lat:32.886,lon:35.4925};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hav=(a,b)=>{const R=6371,toR=x=>x*Math.PI/180,dl=toR(b.lat-a.lat),dn=toR(b.lon-a.lon);const h=Math.sin(dl/2)**2+Math.cos(toR(a.lat))*Math.cos(toR(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+async function driveMatrix(pts){
+  try{const u='https://router.project-osrm.org/table/v1/driving/'+pts.map(p=>p.lon+','+p.lat).join(';')+'?annotations=duration';
+    const j=await (await fetch(u)).json();if(j.code==='Ok')return {m:j.durations.map(r=>r.map(v=>v/60)),src:'זמני נסיעה: OSRM (OpenStreetMap)'}}catch(e){}
+  return {m:pts.map(a=>pts.map(b=>hav(a,b)*1.35/50*60)),src:'זמני נסיעה: הערכה לפי מרחק (שרת הניווט לא ענה)'};
+}
+function fillPlanDays(){const sel=$('planDay');const days=[];const t=nowLocal().slice(0,10);
+  for(let i=0;i<7;i++){const [y,m,d]=t.split('-').map(Number);const x=new Date(Date.UTC(y,m-1,d+i));const s=x.toISOString().slice(0,10);days.push(s)}
+  sel.innerHTML=days.map((d,i)=>`<option value="${d}">${i===0?'היום':i===1?'מחר':dayName(d)} ${dmy(d)}</option>`).join('');
+  const h=+nowLocal().slice(11,13);if(h>=15)sel.selectedIndex=1;
+}
+const mins=hm=>+hm.slice(0,2)*60+ +hm.slice(3,5);const hm=m=>pad(Math.floor(m/60))+':'+pad(Math.round(m%60));
+function simulate(order,M,fc,start,stay,day){ // order: indexes 1..n ; 0 is home
+  let t=start,prev=0,cost=0;const steps=[];
+  for(const k of order){const drv=M[prev][k];t+=drv;const f=fc[k-1];
+    let best=null;for(const w of [0,30,60,90,120]){const a=t+w;const hr=f.hours.find(h=>h.d===day&&+h.hh===Math.floor(a/60));
+      const L=hr?(hr.day?hr.L:3):3;const pen=[0,25,240,400][L]+w;if(!best||pen<best.pen)best={w,L,pen,hr}}
+    t+=best.w;steps.push({k,drv,wait:best.w,arr:t,L:best.L,hr:best.hr});cost+=drv+best.pen;t+=stay;prev=k}
+  const back=M[prev][0];cost+=back;return {cost,steps,back,end:t+back};
+}
+function* perms(a,n=a.length){if(n<=1){yield a.slice();return}for(let i=0;i<n;i++){yield* perms(a,n-1);const j=n%2?0:i;[a[n-1],a[j]]=[a[j],a[n-1]]}}
+function optimise(n,M,fc,start,stay,day){
+  const idx=Array.from({length:n},(_,i)=>i+1);let best=null;
+  if(n<=8){for(const o of perms(idx)){const r=simulate(o,M,fc,start,stay,day);if(!best||r.cost<best.cost)best={...r,o}}}
+  else{let o=idx.slice();let r=simulate(o,M,fc,start,stay,day);let imp=true;while(imp){imp=false;
+    for(let i=0;i<n-1;i++)for(let j=i+1;j<n;j++){const c=o.slice(0,i).concat(o.slice(i,j+1).reverse(),o.slice(j+1));const rc=simulate(c,M,fc,start,stay,day);if(rc.cost<r.cost-0.01){o=c;r=rc;imp=true}}}best={...r,o}}
+  return best;
+}
+async function planDay(){
+  const out=$('planOut');const lines=$('planIn').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(!lines.length){out.innerHTML='<p class="err">הכנס לפחות כתובת אחת.</p>';return}
+  if(lines.length>12){out.innerHTML='<p class="err">עד 12 כתובות ביום.</p>';return}
+  store.set('plan',$('planIn').value);out.innerHTML='<p class="mute">מאתר כתובות…</p>';
+  const stops=[];for(const [i,l] of lines.entries()){const g=await geocode(l);if(!g.length){out.innerHTML=`<p class="err">לא מצאתי: ${esc(l)}. נסה לכתוב גם את היישוב.</p>`;return}stops.push({...g[0],q:l});if(i<lines.length-1)await sleep(1000)}
+  out.innerHTML='<p class="mute">מושך תחזית וזמני נסיעה…</p>';
+  const u='https://api.open-meteo.com/v1/forecast?latitude='+stops.map(p=>p.lat).join(',')+'&longitude='+stops.map(p=>p.lon).join(',')+'&hourly='+HV.join(',')+'&daily=sunrise,sunset&models='+MODELS.map(m=>m.id).join(',')+'&timezone=Asia%2FJerusalem&forecast_days=7&wind_speed_unit=ms';
+  let raws;try{raws=await (await fetch(u)).json();if(!Array.isArray(raws))raws=[raws]}catch(e){out.innerHTML='<p class="err">לא הצלחתי למשוך תחזית.</p>';return}
+  const fc=raws.map(r=>build(r));const {m:M,src}=await driveMatrix([HOMEPT,...stops]);
+  const day=$('planDay').value,start=mins($('planStart').value||'07:30'),stay=Math.max(5,+$('planStay').value||25);
+  const r=optimise(stops.length,M,fc,start,stay,day);
+  const col=['var(--go)','var(--wa)','var(--no)','#7a8794'];const lab=['טוב לטוס','זהירות','לא לטוס','אחרי שעות האור'];
+  const bestDay=k=>{const f=fc[k-1];const c={};f.hours.filter(h=>h.day).forEach(h=>{c[h.d]=(c[h.d]||0)+(h.L===0?1:0)});const e=Object.entries(c).filter(([d])=>d!==day).sort((a,b)=>b[1]-a[1])[0];return e&&e[1]?dayName(e[0])+' '+dmy(e[0])+' ('+e[1]+' שעות טובות)':null};
+  const ord=r.o.map(k=>stops[k-1]);const gm='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+HOMEPT.lat+','+HOMEPT.lon+'&destination='+HOMEPT.lat+','+HOMEPT.lon+'&waypoints='+encodeURIComponent(ord.map(p=>p.lat+','+p.lon).join('|'));
+  const bad=r.steps.filter(s=>s.L>=2).length;
+  out.innerHTML=`<p class="big" style="margin:12px 0 4px">${bad?bad+' נקודות בלי חלון טיסה ביום הזה':'כל הנקודות בחלון טיסה'}</p>
+   <p class="mute" style="margin:0 0 8px">יציאה <span dir="ltr">${hm(start)}</span> · חזרה לחוקוק בערך <span dir="ltr">${hm(r.end)}</span> · נסיעה כוללת ${Math.round(r.steps.reduce((a,s)=>a+s.drv,0)+r.back)} דק׳</p>
+   ${r.steps.map((s,i)=>{const p=stops[s.k-1];const bd=s.L>=2?bestDay(s.k):null;return `<div class="drive">נסיעה ${Math.round(s.drv)} דק׳${s.wait?' · המתנה '+s.wait+' דק׳ לחלון טוב יותר':''}</div>
+   <div class="stop"><span class="n" style="background:${col[s.L]}">${i+1}</span><div><div><span class="when" dir="ltr">${hm(s.arr)}</span> · <b>${esc(p.q)}</b></div>
+   <div class="mute">${lab[s.L]}${s.hr?' · רוח '+f1(s.hr.wa)+' · משבים '+f1(s.hr.g)+' מ/ש'+(s.hr.p?' · גשם '+s.hr.p.toFixed(1):''):''}${s.hr&&s.hr.dis?' · המודלים חלוקים':''}</div>
+   ${bd?`<div style="color:var(--no)">יום טוב יותר לנקודה הזו: ${esc(bd)}</div>`:''}
+   <div class="row" style="margin-top:4px"><a class="btnlink" href="https://waze.com/ul?ll=${p.lat},${p.lon}&navigate=yes" target="_blank" rel="noopener">Waze</a></div></div></div>`}).join('')}
+   <div class="drive">נסיעה ${Math.round(r.back)} דק׳ חזרה לחוקוק</div>
+   <div class="row" style="margin-top:10px"><a class="btnlink" href="${gm}" target="_blank" rel="noopener">פתח את כל המסלול ב-Google Maps</a></div>
+   <p class="mute">${src}. הסידור לוקח בחשבון גם נסיעה וגם מזג אוויר: נקודה שבה צפוי "לא לטוס" נדחית לשעה טובה יותר אם אפשר. שעת ההגעה משוערת.</p>`;
+}
+$('planRun').addEventListener('click',()=>{$('planRun').disabled=true;planDay().finally(()=>$('planRun').disabled=false)});
+$('planIn').value=store.get('plan','');fillPlanDays();
 const PAST=['20.8','24.8','26.8','2.9','3.9','8.9','22.9','24.9','30.9','4.10','5.10','13.10','20.10','29.10','5.11','19.11','20.11','26.11','1.12'];
 $('calIn').value=store.get('cal2',PAST.map(d=>d+'.2026, ראש פינה, טסתי').join('\n'));
 renderSet();render();load();
