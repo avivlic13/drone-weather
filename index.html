@@ -121,7 +121,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
   <div class="mapbox"><div id="map"></div></div>
   <div class="mapctl"><b id="mapTime"></b><span class="mute" id="mapStat"></span></div>
   <input type="range" class="slider" id="mapSlider" min="0" max="167" value="0" aria-label="שעה במפה">
-  <div class="row"><button id="mapPrev" aria-label="שעה קודמת">→ שעה</button><button id="mapNow">עכשיו</button><button id="mapNext" aria-label="שעה הבאה">שעה ←</button></div>
+  <div class="row"><button id="mapHome">אזור העבודה שלי</button><button id="mapPrev" aria-label="שעה קודמת">→ שעה</button><button id="mapNow">עכשיו</button><button id="mapNext" aria-label="שעה הבאה">שעה ←</button></div>
   <div class="legend"><span><i class="g"></i>טוב לטוס</span><span><i class="w"></i>זהירות</span><span><i class="n"></i>לא לטוס</span><span id="legAlt"></span></div>
 </section>
 
@@ -299,7 +299,7 @@ async function geocode(q){
     const j=await r.json();return (j.results||[]).map(x=>({name:x.name+(x.admin1?', '+x.admin1:''),lat:+x.latitude.toFixed(4),lon:+x.longitude.toFixed(4)}))}catch(e){return []}
 }
 function choose(p){cur=p;store.set('cur',cur);if(!places.some(x=>x.lat===p.lat&&x.lon===p.lon)){places.unshift(p);places=places.slice(0,12);store.set('places',places)}
-  $('results').innerHTML='';$('q').value='';data=null;openHour=null;selDay=null;render();load();if(map){map.setView([p.lat,p.lon],Math.max(map.getZoom(),10));drawMap()}}
+  $('results').innerHTML='';$('q').value='';data=null;openHour=null;selDay=null;render();load();if(map)drawMap()}
 
 /* ---------- calibration ---------- */
 function parseDate(s){const m=s.match(/(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?/);if(!m)return null;let y=m[3]?+m[3]:+nowLocal().slice(0,4);if(y<100)y+=2000;return `${y}-${pad(+m[2])}-${pad(+m[1])}`}
@@ -327,7 +327,7 @@ async function calibrate(){
   window._sugg=null;if(okG.length>=3){const q=a=>a[Math.min(a.length-1,Math.floor(a.length*0.9))];const gW=Math.round(q(okG)*2)/2,wW=Math.round(q(okW)*2)/2;const gN=Math.min(gW+2,9),wN=Math.min(wW+2,7.5),gW2=Math.min(gW,gN-1.5),wW2=Math.min(wW,wN-1.5);window._sugg={gustW:gW2,gustN:gN,windW:wW2,windN:wN};
     sug+=`<p>הצעה לפי הימים שלך: זהירות ממשבים של ${gW2} מ/ש ומרוח של ${wW2} מ/ש בגובה, לא לטוס מ-${gN} ו-${wN} (לא יותר מ-9 מ/ש במשבים, כדי להישאר רחוק מהתראת הרוח של הרחפן). <button id="applySugg" class="pri">החל את ההצעה</button></p>`}
   out.innerHTML=sug+`<div class="scroll"><table class="log"><tr><th>יום</th><th>איפה</th><th>בפועל</th><th>רוח בגובה</th><th>משבים</th><th>גשם</th></tr>${rows.map(r=>`<tr><td>${r.d?esc(dmy(r.d)):''}</td><td>${esc(r.place)}</td><td>${F[r.flew]}</td>${r.err?`<td colspan="3" class="err">${esc(r.err)}</td>`:`<td dir="ltr">${f1(r.wa)}–${f1(r.waMax)}</td><td dir="ltr">${f1(r.g)}–${f1(r.gMax)}</td><td>${r.p.toFixed(1)}</td>`}</tr>`).join('')}</table></div><p class="mute">הטווח הוא מהשעה השקטה לסוערת בין 08:00 ל-17:00 (או בשעה שציינת). מקור: Open-Meteo, תחזיות היסטוריות.</p>`;
-  store.set('cal',$('calIn').value);
+  store.set('cal2',$('calIn').value);
 }
 
 /* ---------- settings ---------- */
@@ -353,11 +353,11 @@ $('resetSet').addEventListener('click',()=>{S=Object.assign({},DEF);store.set('s
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur)load()});
 
 /* ---------- wind map ---------- */
+const HOME=[[32.70,35.42],[33.30,35.85]]; // Kinneret, southern Golan to Ein Zivan, Katzrin, Rosh Pina, Hula Valley, Kiryat Shmona
 let map=null,mLayer=null,mData=null,mIdx=0,mKey='',mTimer=null,selMk=null;
 function initMap(){
   if(!window.L){$('mapStat').textContent='המפה לא נטענה – בדוק חיבור';return}
-  const c=cur||{lat:31.9,lon:34.85};
-  map=L.map('map',{zoomControl:true,attributionControl:true}).setView([c.lat,c.lon],cur?11:8);
+  map=L.map('map',{zoomControl:true,attributionControl:true}).fitBounds(HOME);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenStreetMap'}).addTo(map);
   mLayer=L.layerGroup().addTo(map);
   map.on('moveend',()=>{clearTimeout(mTimer);mTimer=setTimeout(loadMap,400)});
@@ -387,11 +387,12 @@ function drawMap(){
   if(cur){if(selMk)selMk.remove();selMk=L.circleMarker([cur.lat,cur.lon],{radius:8,color:'#2b7fd4',weight:3,fillOpacity:.3}).addTo(mLayer)}
 }
 const mStep=d=>{if(!mData)return;mIdx=Math.max(0,Math.min(+$('mapSlider').max,mIdx+d));$('mapSlider').value=mIdx;drawMap()};
+$('mapHome').addEventListener('click',()=>map&&map.fitBounds(HOME));
 $('mapSlider').addEventListener('input',e=>{mIdx=+e.target.value;drawMap()});
 $('mapPrev').addEventListener('click',()=>mStep(-1));$('mapNext').addEventListener('click',()=>mStep(1));
 $('mapNow').addEventListener('click',()=>{if(!mData)return;const nh=nowLocal().slice(0,13);mIdx=Math.max(0,mData.j[0].hourly.time.findIndex(x=>x.slice(0,13)===nh));$('mapSlider').value=mIdx;drawMap()});
 const PAST=['20.8','24.8','26.8','2.9','3.9','8.9','22.9','24.9','30.9','4.10','5.10','13.10','20.10','29.10','5.11','19.11','20.11','26.11','1.12'];
-$('calIn').value=store.get('cal',PAST.map(d=>d+'.2026, , טסתי').join('\n'));
+$('calIn').value=store.get('cal2',PAST.map(d=>d+'.2026, ראש פינה, טסתי').join('\n'));
 renderSet();render();load();
 try{initMap()}catch(e){$('mapStat').textContent='המפה לא נטענה'}
 }
