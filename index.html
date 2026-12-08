@@ -135,7 +135,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 
 <section class="card" id="mapCard">
   <h2>מפת רוחות</h2>
-  <p class="mute" style="margin-top:0">החצים מראים לאן נושבת הרוח, והמספר הוא המשבים במ/ש. הצבע לפי הספים שלך. לחץ על נקודה במפה כדי לקבל עבורה תחזית מלאה.</p>
+  <p class="mute" style="margin-top:0">החצים מראים לאן נושבת הרוח, והמספר הוא המשבים במ/ש. הצבע לפי הספים שלך ולפי שלושת המודלים, בדיוק כמו בתחזית. כל חץ הוא נקודת מדידה ברשת, לא היישוב שלידו. כדי לקבל את התחזית המדויקת לנקודה, לחץ עליה במפה.</p>
   <div class="mapbox"><div id="map"></div></div>
   <div class="mapctl"><b id="mapTime"></b><span class="mute" id="mapStat"></span></div>
   <input type="range" class="slider" id="mapSlider" min="0" max="167" value="0" aria-label="שעה במפה">
@@ -372,8 +372,8 @@ document.querySelectorAll('[data-flew]').forEach(b=>b.addEventListener('click',(
 $('copyLog').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(log));toast('היומן הועתק')}catch(e){toast('ההעתקה נחסמה')}});
 $('clearLog').addEventListener('click',()=>{if($('clearLog').dataset.sure){log=[];store.set('log',log);renderLog();$('clearLog').textContent='מחק יומן';delete $('clearLog').dataset.sure}else{$('clearLog').dataset.sure=1;$('clearLog').textContent='בטוח? לחץ שוב'}});
 $('calRun').addEventListener('click',calibrate);
-$('calOut').addEventListener('click',e=>{if(e.target.id==='applySugg'&&window._sugg){Object.assign(S,window._sugg);store.set('set',S);renderSet();render();toast('הספים עודכנו לפי הימים שלך')}});
-$('setGrid').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const v=parseFloat(e.target.value);if(!isNaN(v)){S[k]=v;store.set('set',S);render();const l=e.target.previousElementSibling;if(/^(wind|gust)/.test(k))l.textContent=SET_LABEL[k]+' ≈ '+Math.round(v*3.6)+' קמ״ש'}});
+$('calOut').addEventListener('click',e=>{if(e.target.id==='applySugg'&&window._sugg){Object.assign(S,window._sugg);store.set('set',S);renderSet();render();if(mData){mData.fc=null;drawMap()}toast('הספים עודכנו לפי הימים שלך')}});
+$('setGrid').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const v=parseFloat(e.target.value);if(!isNaN(v)){S[k]=v;store.set('set',S);render();if(mData){mData.fc=null;drawMap()}const l=e.target.previousElementSibling;if(/^(wind|gust)/.test(k))l.textContent=SET_LABEL[k]+' ≈ '+Math.round(v*3.6)+' קמ״ש'}});
 $('resetSet').addEventListener('click',()=>{S=Object.assign({},DEF);store.set('set',{});renderSet();render()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur)load()});
 
@@ -394,20 +394,20 @@ function gridPts(){const b=map.getBounds(),n=map.getSize().x<500?5:7,m=Math.roun
 async function loadMap(){
   if(!map)return;const pts=gridPts();const key=pts.map(p=>p.join(',')).join(';');if(key===mKey&&mData)return drawMap();
   $('mapStat').textContent='טוען…';
-  const u='https://api.open-meteo.com/v1/forecast?latitude='+pts.map(p=>p[0]).join(',')+'&longitude='+pts.map(p=>p[1]).join(',')+'&hourly=wind_speed_10m,wind_speed_80m,wind_gusts_10m,wind_direction_10m,precipitation&timezone=Asia%2FJerusalem&forecast_days=7&wind_speed_unit=ms';
+  const u='https://api.open-meteo.com/v1/forecast?latitude='+pts.map(p=>p[0]).join(',')+'&longitude='+pts.map(p=>p[1]).join(',')+'&hourly='+HV.join(',')+'&daily=sunrise,sunset&models='+MODELS.map(m=>m.id).join(',')+'&timezone=Asia%2FJerusalem&forecast_days=7&wind_speed_unit=ms';
   try{const r=await fetch(u);if(!r.ok)throw 0;let j=await r.json();if(!Array.isArray(j))j=[j];mData={pts,j};mKey=key;
     const t=j[0].hourly.time;$('mapSlider').max=t.length-1;if(!mIdx){const nh=nowLocal().slice(0,13);mIdx=Math.max(0,t.findIndex(x=>x.slice(0,13)===nh))}$('mapSlider').value=mIdx;
-    $('mapStat').textContent='מודל: Open-Meteo best match';if(mPending){const [d,h]=mPending;mPending=null;mapToDay(d,h)}else drawMap()}
+    $('mapStat').textContent='3 מודלים, אותה פסיקה כמו בתחזית';if(mPending){const [d,h]=mPending;mPending=null;mapToDay(d,h)}else drawMap()}
   catch(e){$('mapStat').textContent='לא הצלחתי לטעון רוחות למפה'}
 }
 function drawMap(){
   if(!mData)return;mLayer.clearLayers();const t=mData.j[0].hourly.time[mIdx];
   $('mapTime').textContent=(t.slice(0,10)===nowLocal().slice(0,10)?'היום':dayName(t.slice(0,10))+' '+dmy(t.slice(0,10)))+' '+t.slice(11,16);
   $('legAlt').textContent='רוח עד '+S.alt+' מ׳ · משבים';
-  mData.j.forEach((d,k)=>{const h=d.hourly,i=mIdx;const w10=h.wind_speed_10m[i];if(w10==null)return;
-    const wa=altWind(w10,h.wind_speed_80m?h.wind_speed_80m[i]:null,S.alt);const g=h.wind_gusts_10m[i]!=null?h.wind_gusts_10m[i]+Math.max(0,wa-w10):null;
-    const L0=judge({wa,g,p:h.precipitation[i]}).L;const col=['#1f9d55','#c98a00','#d23b2f'][L0];const rot=(h.wind_direction_10m[i]+180)%360;const sz=20+Math.min(16,wa*1.6);
-    const html=`<div class="warr"><svg width="${sz}" height="${sz}" viewBox="0 0 24 24" style="transform:rotate(${rot}deg)"><path d="M12 2 L19 12 H14.5 V22 H9.5 V12 H5 Z" fill="${col}" stroke="#fff" stroke-width="1.2"/></svg><span>${g==null?f1(wa):f1(g)}</span></div>`;
+  if(!mData.fc)mData.fc=mData.j.map(r=>{const m={};build(r).hours.forEach(h=>m[h.t]=h);return m});
+  mData.fc.forEach((F,k)=>{const h=F[t];if(!h||h.wa==null)return;const L0=h.L;const g=h.g;const dirs=h.per.map(p=>p.dir).filter(v=>v!=null);if(!dirs.length)return;
+    const col=['#1f9d55','#c98a00','#d23b2f'][L0];const rot=(dirs[0]+180)%360;const sz=20+Math.min(16,h.wa*1.6);
+    const html=`<div class="warr"><svg width="${sz}" height="${sz}" viewBox="0 0 24 24" style="transform:rotate(${rot}deg)"><path d="M12 2 L19 12 H14.5 V22 H9.5 V12 H5 Z" fill="${col}" stroke="#fff" stroke-width="1.2"/></svg><span>${g==null?f1(h.wa):f1(g)}</span></div>`;
     L.marker(mData.pts[k],{icon:L.divIcon({html,className:'',iconSize:[40,52],iconAnchor:[20,26]}),interactive:false,keyboard:false}).addTo(mLayer)});
   if(cur){if(selMk)selMk.remove();selMk=L.circleMarker([cur.lat,cur.lon],{radius:8,color:'#2b7fd4',weight:3,fillOpacity:.3}).addTo(mLayer)}
 }
