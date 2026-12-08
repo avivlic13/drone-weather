@@ -134,12 +134,12 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 </section>
 
 <section class="card" id="mapCard">
-  <h2>מפת רוחות</h2>
+  <h2 id="mapTitle">מפת רוחות</h2>
   <p class="mute" style="margin-top:0">החצים מראים לאן נושבת הרוח, והמספר הוא המשבים במ/ש. הצבע לפי הספים שלך ולפי שלושת המודלים, בדיוק כמו בתחזית. כל חץ הוא נקודת מדידה ברשת, לא היישוב שלידו. כדי לקבל את התחזית המדויקת לנקודה, לחץ עליה במפה.</p>
   <div class="mapbox"><div id="map"></div></div>
   <div class="mapctl"><b id="mapTime"></b><span class="mute" id="mapStat"></span></div>
   <input type="range" class="slider" id="mapSlider" min="0" max="167" value="0" aria-label="שעה במפה">
-  <div class="row"><button id="mapHome">אזור העבודה שלי</button><button id="mapPrev" aria-label="שעה קודמת">→ שעה</button><button id="mapNow">עכשיו</button><button id="mapNext" aria-label="שעה הבאה">שעה ←</button></div>
+  <div class="row"><button id="mapMode" class="pri">הצג גשם</button><button id="mapHome">אזור העבודה שלי</button><button id="mapPrev" aria-label="שעה קודמת">→ שעה</button><button id="mapNow">עכשיו</button><button id="mapNext" aria-label="שעה הבאה">שעה ←</button></div>
   <div class="legend"><span><i class="g"></i>טוב לטוס</span><span><i class="w"></i>זהירות</span><span><i class="n"></i>לא לטוס</span><span id="legAlt"></span></div>
 </section>
 
@@ -379,7 +379,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur)load(
 
 /* ---------- wind map ---------- */
 const HOME=[[32.70,35.42],[33.30,35.85]]; // Kinneret, southern Golan to Ein Zivan, Katzrin, Rosh Pina, Hula Valley, Kiryat Shmona
-let mPending=null;let map=null,mLayer=null,mData=null,mIdx=0,mKey='',mTimer=null,selMk=null;
+let mPending=null,mMode='wind';let map=null,mLayer=null,mData=null,mIdx=0,mKey='',mTimer=null,selMk=null;
 function initMap(){
   if(!window.L){$('mapStat').textContent='המפה לא נטענה – בדוק חיבור';return}
   map=L.map('map',{zoomControl:true,attributionControl:true}).fitBounds(HOME);
@@ -405,13 +405,17 @@ function drawMap(){
   $('mapTime').textContent=(t.slice(0,10)===nowLocal().slice(0,10)?'היום':dayName(t.slice(0,10))+' '+dmy(t.slice(0,10)))+' '+t.slice(11,16);
   $('legAlt').textContent='רוח עד '+S.alt+' מ׳ · משבים';
   if(!mData.fc)mData.fc=mData.j.map(r=>{const m={};build(r).hours.forEach(h=>m[h.t]=h);return m});
-  mData.fc.forEach((F,k)=>{const h=F[t];if(!h||h.wa==null)return;const L0=h.L;const g=h.g;const dirs=h.per.map(p=>p.dir).filter(v=>v!=null);if(!dirs.length)return;
+  if(mMode==='rain'){$('legAlt').textContent='מספר = סיכוי לגשם, mm = כמות צפויה בשעה';mData.fc.forEach((F,k)=>{const h=F[t];if(!h)return;const L0=judge({p:h.p,pp:h.pp}).L;const col=['#1f9d55','#c98a00','#d23b2f'][L0];const r=14+Math.min(14,(h.p||0)*10);
+    const html=`<div class="warr"><span style="width:${r}px;height:${r}px;border-radius:50%;background:${col};border:2px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.35);display:block"></span><span dir="ltr">${h.pp!=null?Math.round(h.pp)+'%':''}${h.p>=0.1?' '+h.p.toFixed(1)+'mm':''}</span></div>`;
+    L.marker(mData.pts[k],{icon:L.divIcon({html,className:'',iconSize:[60,46],iconAnchor:[30,23]}),interactive:false,keyboard:false}).addTo(mLayer)})}
+  else mData.fc.forEach((F,k)=>{const h=F[t];if(!h||h.wa==null)return;const L0=h.L;const g=h.g;const dirs=h.per.map(p=>p.dir).filter(v=>v!=null);if(!dirs.length)return;
     const col=['#1f9d55','#c98a00','#d23b2f'][L0];const rot=(dirs[0]+180)%360;const sz=20+Math.min(16,h.wa*1.6);
     const html=`<div class="warr"><svg width="${sz}" height="${sz}" viewBox="0 0 24 24" style="transform:rotate(${rot}deg)"><path d="M12 2 L19 12 H14.5 V22 H9.5 V12 H5 Z" fill="${col}" stroke="#fff" stroke-width="1.2"/></svg><span>${g==null?f1(h.wa):f1(g)}</span></div>`;
     L.marker(mData.pts[k],{icon:L.divIcon({html,className:'',iconSize:[40,52],iconAnchor:[20,26]}),interactive:false,keyboard:false}).addTo(mLayer)});
   if(cur){if(selMk)selMk.remove();selMk=L.circleMarker([cur.lat,cur.lon],{radius:8,color:'#2b7fd4',weight:3,fillOpacity:.3}).addTo(mLayer)}
 }
 const mStep=d=>{if(!mData)return;mIdx=Math.max(0,Math.min(+$('mapSlider').max,mIdx+d));$('mapSlider').value=mIdx;drawMap()};
+$('mapMode').addEventListener('click',()=>{mMode=mMode==='wind'?'rain':'wind';$('mapMode').textContent=mMode==='wind'?'הצג גשם':'הצג רוחות';$('mapTitle').textContent=mMode==='wind'?'מפת רוחות':'מפת גשם';drawMap()});
 $('mapHome').addEventListener('click',()=>map&&map.fitBounds(HOME));
 $('mapSlider').addEventListener('input',e=>{mIdx=+e.target.value;drawMap()});
 $('mapPrev').addEventListener('click',()=>mStep(-1));$('mapNext').addEventListener('click',()=>mStep(1));
