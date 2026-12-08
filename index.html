@@ -185,8 +185,8 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 {
 const MODELS=[{id:'ecmwf_ifs025',name:'ECMWF'},{id:'icon_seamless',name:'ICON'},{id:'gfs_seamless',name:'GFS'}];
 const HV=['temperature_2m','precipitation','precipitation_probability','wind_speed_10m','wind_speed_80m','wind_gusts_10m','wind_direction_10m','visibility'];
-const DEF={alt:50,windW:5.5,windN:7.5,gustW:7,gustN:9,rainW:0.1,rainN:0.3,probW:30,probN:60,visW:5,visN:2,tMin:0,tMax:40,sunA:30,sunB:40};
-const SET_LABEL={alt:'גובה טיסה טיפוסי (מ׳)',windW:'רוח בגובה – זהירות מ- (מ/ש)',windN:'רוח בגובה – לא לטוס מ- (מ/ש)',gustW:'משבים – זהירות מ- (מ/ש)',gustN:'משבים – לא לטוס מ- (מ/ש)',rainW:'גשם – זהירות מ- (מ״מ/שעה)',rainN:'גשם – לא לטוס מ- (מ״מ/שעה)',probW:'סיכוי גשם – זהירות מ- (%)',probN:'סיכוי גשם – לא לטוס מ- (%)',visW:'ראות – זהירות מתחת ל- (ק״מ)',visN:'ראות – לא לטוס מתחת ל- (ק״מ)',tMin:'טמפ׳ מינימום (°C)',tMax:'טמפ׳ מקסימום (°C)',sunA:'מתחיל לעבוד דקות אחרי הזריחה',sunB:'מסיים דקות לפני השקיעה'};
+const DEF={alt:50,windW:5.5,windN:7.5,gustW:7,gustN:9,rainW:0.1,rainN:0.3,probW:30,probN:60,visW:5,visN:2,tMin:0,tMax:40,sunA:30,sunB:40,friEnd:13};
+const SET_LABEL={alt:'גובה טיסה טיפוסי (מ׳)',windW:'רוח בגובה – זהירות מ- (מ/ש)',windN:'רוח בגובה – לא לטוס מ- (מ/ש)',gustW:'משבים – זהירות מ- (מ/ש)',gustN:'משבים – לא לטוס מ- (מ/ש)',rainW:'גשם – זהירות מ- (מ״מ/שעה)',rainN:'גשם – לא לטוס מ- (מ״מ/שעה)',probW:'סיכוי גשם – זהירות מ- (%)',probN:'סיכוי גשם – לא לטוס מ- (%)',visW:'ראות – זהירות מתחת ל- (ק״מ)',visN:'ראות – לא לטוס מתחת ל- (ק״מ)',tMin:'טמפ׳ מינימום (°C)',tMax:'טמפ׳ מקסימום (°C)',sunA:'מתחיל לעבוד דקות אחרי הזריחה',sunB:'מסיים דקות לפני השקיעה',friEnd:'יום שישי – סיום עבודה בשעה'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem('mt_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('mt_'+k,JSON.stringify(v))}catch(e){}}};
@@ -230,7 +230,7 @@ function build(raw){
     if(!per.length)return;
     const Ls=per.map(p=>p.L).sort((a,b)=>a-b);
     const L=Ls.length%2?Ls[(Ls.length-1)/2]:Ls[Ls.length/2]; // median, ties go to the worse
-    const d=t.slice(0,10),s=sun[d];const mn=x=>+x.slice(11,13)*60+ +x.slice(14,16);const st=mn(t);const day=s?(st>=mn(s[0])+S.sunA-30&&st+60<=mn(s[1])-S.sunB+30):true;
+    const d=t.slice(0,10),s=sun[d];const mn=x=>+x.slice(11,13)*60+ +x.slice(14,16);const st=mn(t);const wd=new Date(d+'T12:00:00Z').getUTCDay();const day=wd!==6&&(s?(st>=mn(s[0])+S.sunA-30&&st+60<=mn(s[1])-S.sunB+30):true)&&(wd!==5||st+60<=S.friEnd*60);
     const med=k=>{const a=per.map(p=>p[k]).filter(v=>v!=null).sort((a,b)=>a-b);return a.length?a[Math.floor(a.length/2)]:null};
     const reasons=[...new Set(per.filter(p=>p.L===L).flatMap(p=>p.r))];
     out.push({t,d,hh:t.slice(11,13),L,dis:Ls[Ls.length-1]-Ls[0],per,day,wa:med('wa'),g:med('g'),p:med('p'),pp:med('pp'),vis:med('vis'),reasons})});
@@ -280,14 +280,14 @@ function render(){
   // days
   $('forecast').hidden=false;
   $('days').innerHTML=days.map(d=>{const dh=hours.filter(h=>h.d===d&&h.day);const c=[0,1,2].map(l=>dh.filter(h=>h.L===l).length);
-    return `<button class="day${d===selDay?' on':''}" data-d="${d}"><b>${d===now.slice(0,10)?'היום':dayName(d)}</b><small>${dmy(d)} · ${c[0]} שע׳ טובות</small><span class="bar">${dh.map(h=>`<i class="${CLS[h.L]}"></i>`).join('')}</span></button>`}).join('');
+    return `<button class="day${d===selDay?' on':''}" data-d="${d}"><b>${d===now.slice(0,10)?'היום':dayName(d)}</b><small>${dmy(d)} · ${dayName(d)==='שבת'?'אין עבודה':c[0]+' שע׳ טובות'}</small><span class="bar">${dh.map(h=>`<i class="${CLS[h.L]}"></i>`).join('')}</span></button>`}).join('');
   const list=hours.filter(h=>h.d===selDay&&h.day&&(h.d!==now.slice(0,10)||h.t.slice(0,13)>=nowH));const sd=build(data.raw).sun[selDay];
-  $('sunLine').innerHTML=(sd?'זריחה <span dir="ltr">'+esc(sd[0].slice(11,16))+'</span> · שקיעה <span dir="ltr">'+esc(sd[1].slice(11,16))+'</span> · ':'')+'מוצגות שעות העבודה שלך בלבד (אפשר לשנות בהגדרות). לחץ על שעה כדי לראות מה כל מודל צופה.';
+  $('sunLine').innerHTML=(sd?'זריחה <span dir="ltr">'+esc(sd[0].slice(11,16))+'</span> · שקיעה <span dir="ltr">'+esc(sd[1].slice(11,16))+'</span> · ':'')+'מוצגות שעות העבודה שלך בלבד: בלי שבת, ויום שישי עד '+S.friEnd+':00 (אפשר לשנות בהגדרות). לחץ על שעה כדי לראות מה כל מודל צופה.';
   $('hours').innerHTML=list.map(h=>`<button class="hr L${h.L}${h.day?'':' dark'}" data-t="${h.t}">
     <span class="t">${h.hh}:00</span>
     <span class="v">רוח עד ${S.alt} מ׳ ${f1(h.wa)} · משבים ${f1(h.g)} מ/ש<br>גשם ${h.p==null?'–':h.p.toFixed(1)} מ״מ${h.pp!=null?' ('+Math.round(h.pp)+'%)':''} · ראות ${h.vis==null?'–':(h.vis/1000>=10?'10+':(h.vis/1000).toFixed(1))} ק״מ</span>
     <span class="tag" style="color:var(--${['go','wa','no'][h.L]})">${h.day?TAG[h.L]:'חושך'}${h.dis?'<br><span class="dis">חלוקים</span>':''}</span>
-    ${openHour===h.t?detail(h):''}</button>`).join('')||'<p class="mute">אין עוד שעות אור היום.</p>';
+    ${openHour===h.t?detail(h):''}</button>`).join('')||(dayName(selDay)==='שבת'?'<p class="mute">שבת – לא עובדים.</p>':'<p class="mute">אין עוד שעות עבודה ביום הזה.</p>');
 }
 const f1=v=>v==null?'–':v.toFixed(1);
 function detail(h){return `<span class="det">${h.reasons.length?'<b>סיבה:</b> '+esc(h.reasons.join(', '))+'<br>':''}<table><tr><th>מודל</th><th>רוח 10 מ׳</th><th>רוח עד ${S.alt} מ׳</th><th>משבים</th><th>גשם</th><th></th></tr>${h.per.map(p=>`<tr><td>${p.m}</td><td>${f1(p.w10)}</td><td>${f1(p.wa)}</td><td>${f1(p.g)}</td><td>${p.p==null?'–':p.p.toFixed(1)}</td><td style="color:var(--${['go','wa','no'][p.L]})">${TAG[p.L]}</td></tr>`).join('')}</table></span>`}
@@ -443,9 +443,10 @@ async function driveMatrix(pts){
   return {m:pts.map(a=>pts.map(b=>hav(a,b)*1.35/50*60)),src:'זמני נסיעה: הערכה לפי מרחק (שרת הניווט לא ענה)'};
 }
 function fillPlanDays(){const sel=$('planDay');const days=[];const t=nowLocal().slice(0,10);
-  for(let i=0;i<7;i++){const [y,m,d]=t.split('-').map(Number);const x=new Date(Date.UTC(y,m-1,d+i));const s=x.toISOString().slice(0,10);days.push(s)}
-  sel.innerHTML=days.map((d,i)=>`<option value="${d}">${i===0?'היום':i===1?'מחר':dayName(d)} ${dmy(d)}</option>`).join('');
-  const h=+nowLocal().slice(11,13);if(h>=15)sel.selectedIndex=1;
+  for(let i=0;i<7;i++){const [y,m,d]=t.split('-').map(Number);const x=new Date(Date.UTC(y,m-1,d+i));if(x.getUTCDay()===6)continue;const s=x.toISOString().slice(0,10);days.push(s)}
+  const tm=(()=>{const [y,m,d]=t.split('-').map(Number);return new Date(Date.UTC(y,m-1,d+1)).toISOString().slice(0,10)})();
+  sel.innerHTML=days.map(d=>`<option value="${d}">${d===t?'היום':d===tm?'מחר':dayName(d)} ${dmy(d)}${dayName(d)==='שישי'?' (חצי יום)':''}</option>`).join('');
+  const h=+nowLocal().slice(11,13);if(h>=15&&days[0]===t&&days.length>1)sel.selectedIndex=1;
 }
 const mins=hm=>+hm.slice(0,2)*60+ +hm.slice(3,5);const hm=m=>{const r=Math.round(m/5)*5;return pad(Math.floor(r/60)%24)+':'+pad(r%60)}; // round to 5 min first, then split
 function simulate(order,M,fc,start,stay,day){ // order: indexes 1..n ; 0 is home
