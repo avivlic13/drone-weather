@@ -158,9 +158,9 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 </section>
 
 <section class="card" id="calCard">
-  <h2>כיול לפי ימי עבודה קודמים</h2>
-  <p class="mute" style="margin-top:0">שורה לכל יום: תאריך, יישוב, טסתי / לא טסתי. אפשר להוסיף שעה. בלי יישוב, נבדק המיקום שבחרת למעלה. האפליקציה מושכת את הרוח שהייתה באותו יום.</p>
-  <textarea id="calIn" placeholder="3.12.2026, רעננה, טסתי&#10;5.12.2026 10:00, חדרה, לא טסתי"></textarea>
+  <h2>מה הייתה הרוח בימים שעבדת?</h2>
+  <p class="mute" style="margin-top:0">בודק את הרוח שהייתה בימי העבודה שלך בכל אזור העבודה (טבריה, קצרין, ראש פינה, קריית שמונה, עמק החולה, דרום הגולן) בין 08:00 ל-17:00, כדי לכוון את הספים לרוח שבה טסת בפועל. מעכשיו, הדיווח "טסתי / לא טסתי" בשטח הוא הכיול המדויק יותר.</p>
+  <details><summary id="calSum">ימי העבודה שלי</summary><div id="calRows"></div><div class="row" style="margin-top:8px"><button id="calAdd">הוסף יום</button></div></details>
   <div class="row" style="margin-top:8px"><button class="pri" id="calRun">בדוק</button></div>
   <div id="calOut"></div>
 </section>
@@ -321,31 +321,37 @@ function choose(p){cur=p;store.set('cur',cur);if(!places.some(x=>x.lat===p.lat&&
 
 /* ---------- calibration ---------- */
 function parseDate(s){const m=s.match(/(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?/);if(!m)return null;let y=m[3]?+m[3]:+nowLocal().slice(0,4);if(y<100)y+=2000;return `${y}-${pad(+m[2])}-${pad(+m[1])}`}
+const AREA=[[32.79,35.53],[32.99,35.69],[32.97,35.54],[33.21,35.57],[33.17,35.61],[32.85,35.78],[33.10,35.79]]; // Tiberias, Katzrin, Rosh Pina, Kiryat Shmona, Hula, south Golan, Ein Zivan
+const PAST=['2026-08-20','2026-08-24','2026-08-26','2026-09-02','2026-09-03','2026-09-08','2026-09-22','2026-09-24','2026-09-30','2026-10-04','2026-10-05','2026-10-13','2026-10-20','2026-10-29','2026-11-05','2026-11-19','2026-11-20','2026-11-26','2026-12-01'];
+let CAL=store.get('cal4',PAST.map(d=>({d,flew:'yes'})));
+function renderCal(){
+  $('calSum').textContent='ימי העבודה שלי ('+CAL.length+') – לחץ לעריכה';
+  $('calRows').innerHTML=CAL.map((r,i)=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)">
+    <input type="date" data-ci="${i}" data-f="d" value="${esc(r.d)}" style="flex:1 1 130px" dir="ltr">
+    <select data-ci="${i}" data-f="flew" style="flex:1 1 130px"><option value="yes"${r.flew==='yes'?' selected':''}>טסתי</option><option value="wx"${r.flew==='wx'?' selected':''}>לא טסתי – מזג אוויר</option></select>
+    <button data-cdel="${i}" aria-label="מחק שורה" style="flex:none">✕</button></div>`).join('');
+}
+$('calRows').addEventListener('change',e=>{const i=e.target.dataset.ci;if(i==null)return;CAL[+i][e.target.dataset.f]=e.target.value.trim();store.set('cal4',CAL)});
+$('calRows').addEventListener('click',e=>{const i=e.target.dataset.cdel;if(i==null)return;CAL.splice(+i,1);store.set('cal4',CAL);renderCal()});
+$('calAdd').addEventListener('click',()=>{CAL.push({d:nowLocal().slice(0,10),flew:'yes'});store.set('cal4',CAL);renderCal()});
+const med=a=>{const b=a.filter(v=>v!=null).sort((x,y)=>x-y);return b.length?b[Math.floor(b.length/2)]:null};
 async function calibrate(){
-  const lines=$('calIn').value.split('\n').map(s=>s.trim()).filter(Boolean);const out=$('calOut');if(!lines.length)return;
-  out.innerHTML='<p class="mute">בודק '+lines.length+' ימים…</p>';const rows=[];
-  for(const ln of lines){const parts=ln.split(/[,،]/).map(s=>s.trim());const d=parseDate(parts[0]||'');const hm=(parts[0]||'').match(/(\d{1,2}):(\d{2})/);
-    const flew=/לא/.test(ln)?(/רוח|גשם|מזג|ראות|ערפל/.test(ln)?'wx':'no'):'yes';
-    let place=parts[1]||'';if(/^טס|^לא/.test(place))place='';const row={ln,d,flew,place:place||(cur?cur.name:'')};rows.push(row);
-    if(!d||(!place&&!cur)){row.err='חסר תאריך או יישוב';continue}
-    const g=place?await geocode(place):[cur];if(!g.length){row.err='לא מצאתי את '+place;continue}
-    try{const u='https://historical-forecast-api.open-meteo.com/v1/forecast?latitude='+g[0].lat+'&longitude='+g[0].lon+'&start_date='+d+'&end_date='+d+'&hourly=wind_speed_10m,wind_speed_80m,wind_gusts_10m,precipitation&timezone=Asia%2FJerusalem&wind_speed_unit=ms';
-      const j=await (await fetch(u)).json();const h=j.hourly;if(!h)throw 0;
-      const idx=h.time.map((t,i)=>i).filter(i=>{const hh=+h.time[i].slice(11,13);return hm?hh===+hm[1]:hh>=8&&hh<=16});
-      const wa=idx.map(i=>altWind(h.wind_speed_10m[i],h.wind_speed_80m?h.wind_speed_80m[i]:null,S.alt)).filter(v=>v!=null);
-      const gs=idx.map(i=>h.wind_gusts_10m[i]).filter(v=>v!=null);const pr=idx.map(i=>h.precipitation[i]).filter(v=>v!=null);
-      row.wa=Math.min(...wa);row.waMax=Math.max(...wa);row.g=Math.min(...gs);row.gMax=Math.max(...gs);row.p=pr.reduce((a,b)=>a+b,0)}
+  const out=$('calOut');const todo=CAL.filter(r=>r.d);if(!todo.length)return;
+  out.innerHTML='<p class="mute">בודק '+todo.length+' ימים…</p>';const rows=[];
+  for(const r0 of todo){const row={...r0};rows.push(row);
+    try{const u='https://historical-forecast-api.open-meteo.com/v1/forecast?latitude='+AREA.map(p=>p[0]).join(',')+'&longitude='+AREA.map(p=>p[1]).join(',')+'&start_date='+row.d+'&end_date='+row.d+'&hourly=wind_speed_10m,wind_speed_80m,wind_gusts_10m,precipitation&timezone=Asia%2FJerusalem&wind_speed_unit=ms';
+      let j=await (await fetch(u)).json();if(!Array.isArray(j))j=[j];if(!j[0].hourly)throw 0;
+      const T=j[0].hourly.time;const idx=T.map((t,i)=>i).filter(i=>{const hh=+T[i].slice(11,13);return hh>=8&&hh<=16});
+      const G=idx.map(i=>med(j.map(x=>x.hourly.wind_gusts_10m[i]))),W=idx.map(i=>med(j.map(x=>altWind(x.hourly.wind_speed_10m[i],x.hourly.wind_speed_80m?x.hourly.wind_speed_80m[i]:null,S.alt))));
+      row.g=med(G);row.gMin=Math.min(...G);row.gMax=Math.max(...G);row.wa=med(W);row.p=idx.reduce((a,i)=>a+(med(j.map(x=>x.hourly.precipitation[i]))||0),0)}
     catch(e){row.err='אין נתונים לתאריך הזה'}}
-  const F={yes:'טסתי',wx:'לא – מזג אוויר',no:'לא – אחר'};
-  const flewG=rows.filter(r=>r.flew==='yes'&&r.g!=null).map(r=>r.g),wxG=rows.filter(r=>r.flew==='wx'&&r.g!=null).map(r=>r.g);
-  let sug='';if(flewG.length)sug+=`<p>בימים שטסת, גם בשעה הכי שקטה היו משבים של עד <b>${Math.max(...flewG).toFixed(1)} מ/ש</b>.`;
-  if(wxG.length)sug+=` בימים שלא טסת בגלל מזג אוויר, גם בשעה הכי שקטה היו משבים של <b>${Math.min(...wxG).toFixed(1)} מ/ש</b> לפחות.`;
-  if(sug)sug+=` הסף הנוכחי שלך ל"לא לטוס": ${S.gustN} מ/ש.</p>`;
+  const F={yes:'טסתי',wx:'לא – מזג אוויר'};let sug='';
   const okG=rows.filter(r=>r.flew==='yes'&&r.g!=null).map(r=>r.g).sort((a,b)=>a-b),okW=rows.filter(r=>r.flew==='yes'&&r.wa!=null).map(r=>r.wa).sort((a,b)=>a-b);
-  window._sugg=null;if(okG.length>=3){const q=a=>a[Math.min(a.length-1,Math.floor(a.length*0.9))];const gW=Math.round(q(okG)*2)/2,wW=Math.round(q(okW)*2)/2;const gN=Math.min(gW+2,9),wN=Math.min(wW+2,7.5),gW2=Math.min(gW,gN-1.5),wW2=Math.min(wW,wN-1.5);window._sugg={gustW:gW2,gustN:gN,windW:wW2,windN:wN};
-    sug+=`<p>הצעה לפי הימים שלך: זהירות ממשבים של ${gW2} מ/ש ומרוח של ${wW2} מ/ש בגובה, לא לטוס מ-${gN} ו-${wN} (לא יותר מ-9 מ/ש במשבים, כדי להישאר רחוק מהתראת הרוח של הרחפן). <button id="applySugg" class="pri">החל את ההצעה</button></p>`}
-  out.innerHTML=sug+`<div class="scroll"><table class="log"><tr><th>יום</th><th>איפה</th><th>בפועל</th><th>רוח בגובה</th><th>משבים</th><th>גשם</th></tr>${rows.map(r=>`<tr><td>${r.d?esc(dmy(r.d)):''}</td><td>${esc(r.place)}</td><td>${F[r.flew]}</td>${r.err?`<td colspan="3" class="err">${esc(r.err)}</td>`:`<td dir="ltr">${f1(r.wa)}–${f1(r.waMax)}</td><td dir="ltr">${f1(r.g)}–${f1(r.gMax)}</td><td>${r.p.toFixed(1)}</td>`}</tr>`).join('')}</table></div><p class="mute">הטווח הוא מהשעה השקטה לסוערת בין 08:00 ל-17:00 (או בשעה שציינת). מקור: Open-Meteo, תחזיות היסטוריות.</p>`;
-  store.set('cal2',$('calIn').value);
+  window._sugg=null;
+  if(okG.length>=3){const q=a=>a[Math.min(a.length-1,Math.floor(a.length*0.9))];const gW=Math.round(q(okG)*2)/2,wW=Math.round(q(okW)*2)/2;
+    const gN=Math.min(gW+2,9),wN=Math.min(wW+2,7.5),gW2=Math.min(gW,gN-1.5),wW2=Math.min(wW,wN-1.5);window._sugg={gustW:gW2,gustN:gN,windW:wW2,windN:wN};
+    sug=`<p><b>מה זה אומר:</b> ב-9 מכל 10 ימים שטסת, המשבים הטיפוסיים באזור היו עד ${gW} מ/ש (${Math.round(gW*3.6)} קמ״ש). לכן ההצעה: זהירות מ-${gW2} מ/ש, לא לטוס מ-${gN} מ/ש. ההצעה לעולם לא עוברת 9 מ/ש, כדי להישאר רחוק מהתראת הרוח של הרחפן. <button id="applySugg" class="pri">החל את ההצעה</button></p>`}
+  out.innerHTML=sug+`<div class="scroll"><table class="log"><tr><th>יום</th><th>בפועל</th><th>משבים טיפוסיים</th><th>טווח ביום</th><th>רוח עד ${S.alt} מ׳</th><th>גשם</th></tr>${rows.map(r=>`<tr><td>${esc(dmy(r.d))}</td><td>${F[r.flew]}</td>${r.err?`<td colspan="4" class="err">${esc(r.err)}</td>`:`<td>${f1(r.g)}</td><td dir="ltr">${f1(r.gMin)}–${f1(r.gMax)}</td><td>${f1(r.wa)}</td><td>${r.p.toFixed(1)}</td>`}</tr>`).join('')}</table></div><p class="mute">במ/ש. "טיפוסי" = החציון של 7 נקודות באזור בשעות העבודה. מקור: Open-Meteo, תחזיות היסטוריות.</p>`;
 }
 
 /* ---------- settings ---------- */
@@ -494,8 +500,7 @@ $('planIn').value=store.get('plan','');fillPlanDays();
 $('planStay').innerHTML=MINS.map(v=>`<option${v===store.get('pstay',20)?' selected':''}>${v}</option>`).join('');$('planStay').addEventListener('change',()=>store.set('pstay',+$('planStay').value));
 {const o=[];for(let m=5*60;m<=14*60;m+=15)o.push(hm(m));$('planStart').innerHTML=o.map(t=>`<option value="${t}">${t}</option>`).join('');$('planStart').value=store.get('pstart','07:30');}
 $('planStart').addEventListener('change',()=>{store.set('pstart',$('planStart').value);mapToDay($('planDay').value,Math.floor(mins($('planStart').value)/60))});
-const PAST=['20.8','24.8','26.8','2.9','3.9','8.9','22.9','24.9','30.9','4.10','5.10','13.10','20.10','29.10','5.11','19.11','20.11','26.11','1.12'];
-$('calIn').value=store.get('cal2',PAST.map(d=>d+'.2026, ראש פינה, טסתי').join('\n'));
+renderCal();
 renderSet();render();load();
 try{initMap()}catch(e){$('mapStat').textContent='המפה לא נטענה'}
 }
