@@ -122,11 +122,11 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 
 <section class="card" id="planCard">
   <h2>תכנון יום עבודה</h2>
-  <p class="mute" style="margin-top:0">כתובת בכל שורה. המסלול מתחיל בנקודה שתבחר (ברירת מחדל: קיבוץ חוקוק) ומסתיים בחוקוק, ומסודר כך שתיסע כמה שפחות ותגיע לכל נקודה בשעה שאפשר לטוס בה.</p>
+  <p class="mute" style="margin-top:0">כתובת בכל שורה. המסלול מתחיל ומסתיים בקיבוץ חוקוק, ומסודר כך שתיסע כמה שפחות ותגיע לכל נקודה בשעה שאפשר לטוס בה.</p>
   <textarea id="planIn" placeholder="הרימון 5, ראש פינה&#10;קצרין&#10;כפר בלום"></textarea>
   <div class="grid2" style="margin-top:8px">
     <div><label for="planDay">יום</label><select id="planDay"></select></div>
-    <div style="grid-column:1/-1"><label for="planFrom">נקודת התחלה</label><div class="row"><input id="planFrom" placeholder="קיבוץ חוקוק (ברירת מחדל)" style="flex:1 1 160px"><button type="button" id="planGps">המיקום שלי</button></div></div>
+    <div style="grid-column:1/-1"><label for="planFirst">תחנה ראשונה</label><select id="planFirst"><option value="">אוטומטי – לפי המסלול הקצר ומזג האוויר</option></select></div>
     <div><label for="planStart">שעת יציאה</label><select id="planStart" dir="ltr" style="text-align:center;font-weight:700"></select></div>
     <div><label for="planStay">דקות עבודה בתחנה (רגיל)</label><select id="planStay" dir="ltr" style="text-align:center;font-weight:700"></select></div>
   </div>
@@ -459,11 +459,11 @@ function simulate(order,M,fc,start,stay,day){ // order: indexes 1..n ; 0 is home
   const back=M[prev][M.length-1];cost+=back;return {cost,steps,back,end:t+back};
 }
 function* perms(a,n=a.length){if(n<=1){yield a.slice();return}for(let i=0;i<n;i++){yield* perms(a,n-1);const j=n%2?0:i;[a[n-1],a[j]]=[a[j],a[n-1]]}}
-function optimise(n,M,fc,start,stay,day){
+function optimise(n,M,fc,start,stay,day,first=0){
   const idx=Array.from({length:n},(_,i)=>i+1);let best=null;
-  if(n<=8){for(const o of perms(idx)){const r=simulate(o,M,fc,start,stay,day);if(!best||r.cost<best.cost)best={...r,o}}}
-  else{let o=idx.slice();let r=simulate(o,M,fc,start,stay,day);let imp=true;while(imp){imp=false;
-    for(let i=0;i<n-1;i++)for(let j=i+1;j<n;j++){const c=o.slice(0,i).concat(o.slice(i,j+1).reverse(),o.slice(j+1));const rc=simulate(c,M,fc,start,stay,day);if(rc.cost<r.cost-0.01){o=c;r=rc;imp=true}}}best={...r,o}}
+  if(n<=8){for(const o of perms(idx)){if(first&&o[0]!==first)continue;const r=simulate(o,M,fc,start,stay,day);if(!best||r.cost<best.cost)best={...r,o}}}
+  else{let o=first?[first,...idx.filter(x=>x!==first)]:idx.slice();let r=simulate(o,M,fc,start,stay,day);let imp=true;while(imp){imp=false;
+    for(let i=first?1:0;i<n-1;i++)for(let j=i+1;j<n;j++){const c=o.slice(0,i).concat(o.slice(i,j+1).reverse(),o.slice(j+1));const rc=simulate(c,M,fc,start,stay,day);if(rc.cost<r.cost-0.01){o=c;r=rc;imp=true}}}best={...r,o}}
   return best;
 }
 async function planDay(){
@@ -477,18 +477,17 @@ async function planDay(){
   out.innerHTML='<p class="mute">מושך תחזית וזמני נסיעה…</p>';
   const u='https://api.open-meteo.com/v1/forecast?latitude='+stops.map(p=>p.lat).join(',')+'&longitude='+stops.map(p=>p.lon).join(',')+'&hourly='+HV.join(',')+'&daily=sunrise,sunset&models='+MODELS.map(m=>m.id).join(',')+'&timezone=Asia%2FJerusalem&forecast_days=7&wind_speed_unit=ms';
   let raws;try{raws=await (await fetch(u)).json();if(!Array.isArray(raws))raws=[raws]}catch(e){out.innerHTML='<p class="err">לא הצלחתי למשוך תחזית.</p>';return}
-  const fc=raws.map(r=>build(r));const fromQ=$('planFrom').value.trim();let FROM=HOMEPT;
-  if(fromQ==='המיקום שלי'&&window._gpsFrom)FROM=window._gpsFrom;else if(fromQ){let g=GEO[fromQ];if(!g){g=await geocode(fromQ);GEO[fromQ]=g}if(!g||!g.length){out.innerHTML=`<p class="err">לא מצאתי את נקודת ההתחלה: ${esc(fromQ)}.</p>`;return}FROM={...g[0],name:fromQ}}
+  const fc=raws.map(r=>build(r));const FROM=HOMEPT;const fq=$('planFirst').value;const first=fq?stops.findIndex(p=>p.q===fq)+1:0;
   const {m:M,km:KM,est,src}=await driveMatrix([FROM,...stops,HOMEPT]);
   const day=$('planDay').value,start=mins($('planStart').value||'07:30'),stay=stops.map(p=>p.stay);
-  lastStops=stops;const r=optimise(stops.length,M,fc,start,stay,day);
+  lastStops=stops;const r=optimise(stops.length,M,fc,start,stay,day,first);
   const col=['var(--go)','var(--wa)','var(--no)','#7a8794'];const lab=['טוב לטוס','זהירות','לא לטוס','אחרי שעות האור'];
   const bestDay=k=>{const f=fc[k-1];const c={};f.hours.filter(h=>h.day).forEach(h=>{c[h.d]=(c[h.d]||0)+(h.L===0?1:h.L===1?0.5:0)});const e=Object.entries(c).filter(([d])=>d!==day).sort((a,b)=>b[1]-a[1])[0];return e&&e[1]?dayName(e[0])+' '+dmy(e[0])+' (כ-'+Math.round(e[1])+' שעות טיסה)':null};
   const ord=r.o.map(k=>stops[k-1]);const gm='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+FROM.lat+','+FROM.lon+'&destination='+HOMEPT.lat+','+HOMEPT.lon+'&waypoints='+encodeURIComponent(ord.map(p=>p.lat+','+p.lon).join('|'));
   const bad=r.steps.filter(s=>s.L>=2).length;
   let totKm=0,prv=0;for(const k of r.o){totKm+=KM[prv][k];prv=k}totKm+=KM[prv][KM.length-1];
   out.innerHTML=`<p class="big" style="margin:12px 0 4px">${bad?bad+' נקודות בלי חלון טיסה ביום הזה':'כל הנקודות בחלון טיסה'}</p>
-   <p class="mute" style="margin:0 0 8px">יציאה מ${esc(FROM===HOMEPT?'חוקוק':FROM.name)} ב-<span dir="ltr">${hm(start)}</span> · חזרה לחוקוק בערך <span dir="ltr">${hm(r.end)}</span> · נסיעה כוללת ${Math.round(r.steps.reduce((a,s)=>a+s.drv,0)+r.back)} דק׳ · <b>${est?'כ-':''}${Math.round(totKm)} ק״מ</b></p>
+   <p class="mute" style="margin:0 0 8px">יציאה מחוקוק ב-<span dir="ltr">${hm(start)}</span>${first?' · תחנה ראשונה לפי בחירתך':''} · חזרה לחוקוק בערך <span dir="ltr">${hm(r.end)}</span> · נסיעה כוללת ${Math.round(r.steps.reduce((a,s)=>a+s.drv,0)+r.back)} דק׳ · <b>${est?'כ-':''}${Math.round(totKm)} ק״מ</b></p>
    ${r.steps.map((s,i)=>{const p=stops[s.k-1];const bd=s.L>=2?bestDay(s.k):null;return `<div class="drive">נסיעה ${Math.round(s.drv)} דק׳ · ${Math.round(KM[i?r.o[i-1]:0][s.k])} ק״מ${s.wait?' · המתנה '+s.wait+' דק׳ לחלון טוב יותר':''}</div>
    <div class="stop"><span class="n" style="background:${col[s.L]}">${i+1}</span><div><div><span class="when" dir="ltr">${hm(s.arr)}–${hm(s.arr+p.stay)}</span> · <b>${esc(p.q)}</b></div>
    <div class="mute">${lab[s.L]}${s.hr?' · רוח '+f1(s.hr.wa)+' · משבים '+f1(s.hr.g)+' מ/ש'+(s.hr.p?' · גשם '+s.hr.p.toFixed(1):''):''}${s.hr&&s.hr.dis?' · המודלים חלוקים':''}</div>
@@ -518,9 +517,11 @@ async function drawRoute(from,ord,steps,home){
   map.fitBounds(L.latLngBounds(all.map(p=>[p.lat,p.lon])).pad(0.25));
 }
 $('planDay').addEventListener('change',()=>mapToDay($('planDay').value,Math.floor(mins($('planStart').value||'07:30')/60)));
-$('planGps').addEventListener('click',()=>{if(!navigator.geolocation){toast('המכשיר לא מאפשר מיקום');return}toast('מאתר מיקום…');navigator.geolocation.getCurrentPosition(p=>{window._gpsFrom={name:'המיקום שלי',lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4)};$('planFrom').value='המיקום שלי';toast('נקודת ההתחלה: המיקום שלך')},()=>toast('לא התקבלה הרשאת מיקום'),{timeout:15000})});
+function fillFirst(){const cur=$('planFirst').value;const qs=[...new Set($('planIn').value.split('\n').map(l=>{const m=l.trim().match(/^(.*?)[,،]\s*(\d{1,3})\s*(דק[׳'ות]*)?\s*$/);return (m?m[1]:l).trim()}).filter(Boolean))];
+  $('planFirst').innerHTML='<option value="">אוטומטי – לפי המסלול הקצר ומזג האוויר</option>'+qs.map(q=>`<option value="${esc(q)}"${q===cur?' selected':''}>${esc(q)}</option>`).join('')}
+$('planIn').addEventListener('input',fillFirst);
 $('planRun').addEventListener('click',()=>{$('planRun').disabled=true;planDay().finally(()=>$('planRun').disabled=false)});
-$('planIn').value=store.get('plan','');fillPlanDays();
+$('planIn').value=store.get('plan','');fillPlanDays();fillFirst();
 $('planStay').innerHTML=MINS.map(v=>`<option${v===store.get('pstay',20)?' selected':''}>${v}</option>`).join('');$('planStay').addEventListener('change',()=>store.set('pstay',+$('planStay').value));
 {const o=[];for(let m=5*60;m<=14*60;m+=15)o.push(hm(m));$('planStart').innerHTML=o.map(t=>`<option value="${t}">${t}</option>`).join('');$('planStart').value=store.get('pstart','07:30');}
 $('planStart').addEventListener('change',()=>{store.set('pstart',$('planStart').value);mapToDay($('planDay').value,Math.floor(mins($('planStart').value)/60))});
