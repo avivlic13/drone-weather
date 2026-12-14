@@ -623,7 +623,7 @@ async function planDay(){
   store.set('plan',$('planIn').value);out.innerHTML='<p class="mute">מאתר כתובות…</p>';
   const defStay=+$('planStay').value||20;const stops=[];
   for(const l of lines){const m=l.match(/^(.*?)[,،]\s*(\d{1,3})\s*(דק[׳'ות]*)?\s*$/);const q=(m?m[1]:l).trim();const st=STAY[(m?m[1]:l).trim()]||(m?+m[2]:defStay);
-    let g=GEO[q];if(!g){g=await geocode(q);await sleep(1000)}if(!g||!g.length){out.innerHTML=`<p class="err">לא מצאתי: ${esc(q)}. נסה לכתוב גם את היישוב.</p>`;return}GEO[q]=g;stops.push({...g[0],q,stay:st})}
+    let g=GEO[q];if(!g){g=await geocode(q);await sleep(1000)}if((!g||!g.length)&&q.includes(',')){const town=q.split(/[,،]/).pop().trim();g=await geocode(town);await sleep(1000)}if((!g||!g.length)&&/\d/.test(q)){g=await geocode(q.replace(/[-–]?\s*מגרש\s*\d+|\d+/g,' ').replace(/\s+/g,' ').trim());await sleep(1000)}if(!g||!g.length){out.innerHTML=`<p class="err">לא מצאתי: ${esc(q)}. נסה לכתוב גם את היישוב.</p>`;return}GEO[q]=g;stops.push({...g[0],q,stay:st})}
   out.innerHTML='<p class="mute">מושך תחזית וזמני נסיעה…</p>';
   const u='https://api.open-meteo.com/v1/forecast?latitude='+stops.map(p=>p.lat).join(',')+'&longitude='+stops.map(p=>p.lon).join(',')+'&hourly='+HV.join(',')+'&daily=sunrise,sunset&models='+MODELS.map(m=>m.id).join(',')+'&timezone=Asia%2FJerusalem&forecast_days=7&wind_speed_unit=ms';
   let raws;try{raws=await (await fetch(u)).json();if(!Array.isArray(raws))raws=[raws]}catch(e){out.innerHTML='<p class="err">לא הצלחתי למשוך תחזית.</p>';return}
@@ -678,6 +678,8 @@ $('planIn').addEventListener('input',fillFirst);
 $('planGps').addEventListener('click',()=>{if(!navigator.geolocation){toast('המכשיר לא מאפשר מיקום');return}toast('מאתר מיקום…');navigator.geolocation.getCurrentPosition(p=>{window._gpsFrom={name:'המיקום שלי',lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4)};$('planNow').value='המיקום שלי';toast('נמצא. לחץ תכנן מסלול')},()=>toast('לא התקבלה הרשאת מיקום. כתוב את שם היישוב'),{timeout:15000})});
 $('planRun').addEventListener('click',()=>{$('planRun').disabled=true;planDay().finally(()=>$('planRun').disabled=false)});
 $('planIn').value=store.get('plan','');fillPlanDays();fillFirst();
+{const qp=new URLSearchParams(location.search);const st=qp.get('stops');if(st){$('planIn').value=st.split('|').map(x=>x.trim()).filter(Boolean).join('\n');store.set('plan',$('planIn').value);fillFirst();const d=qp.get('day');if(d&&[...$('planDay').options].some(o=>o.value===d))$('planDay').value=d;
+  try{history.replaceState(null,'',location.pathname+(qp.get('v')?'?v='+qp.get('v'):''))}catch(e){}setTimeout(()=>{$('planCard').scrollIntoView({behavior:'smooth'});$('planRun').click()},300)}}
 $('planStay').innerHTML=MINS.map(v=>`<option${v===store.get('pstay',20)?' selected':''}>${v}</option>`).join('');$('planStay').addEventListener('change',()=>store.set('pstay',+$('planStay').value));
 {const o=[];for(let m=5*60;m<=14*60;m+=15)o.push(hm(m));$('planStart').innerHTML=o.map(t=>`<option value="${t}">${t}</option>`).join('');$('planStart').value=store.get('pstart','07:30');}
 $('planStart').addEventListener('change',()=>{store.set('pstart',$('planStart').value);mapToDay($('planDay').value,Math.floor(mins($('planStart').value)/60))});
