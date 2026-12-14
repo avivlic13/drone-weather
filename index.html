@@ -87,6 +87,24 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 .stop .when{font-weight:800;font-variant-numeric:tabular-nums}
 .drive{font-size:13px;color:var(--mute);padding:2px 0 2px 0;padding-inline-start:44px}
 .btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);color:inherit;text-decoration:none;font-weight:700}
+.tabs{display:flex;gap:6px;margin-top:10px}
+.tabs a{flex:1;text-align:center;min-height:40px;display:flex;align-items:center;justify-content:center;border-radius:10px;color:#fff;text-decoration:none;font-weight:700;background:rgba(255,255,255,.12)}
+.tabs a.on{background:#fff;color:var(--sky)}
+.jam h3{font-size:16px;margin:10px 0 4px}
+.jam ol,.jam ul{margin:4px 0;padding-inline-start:22px}.jam li{margin:3px 0}
+.jam details.ty{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:8px}
+.jam details.ty[open]{background:var(--bg)}
+.jam .ty summary{font-size:16px}
+.jam .lab{display:inline-block;font-size:12px;font-weight:700;border-radius:8px;padding:0 6px;margin-inline-start:6px;vertical-align:middle}
+.jam .lab.n{background:var(--no-bg);color:var(--no)}.jam .lab.w{background:var(--wa-bg);color:var(--wa)}
+.jam .msg{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1px 5px;unicode-bidi:isolate}
+.alert{border-inline-start:5px solid var(--no);background:var(--no-bg)}
+.goodbox{border-inline-start:5px solid var(--go);background:var(--go-bg)}
+.chk{display:grid;gap:6px}
+.chk label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);cursor:pointer}
+.chk input{width:22px;height:22px;min-height:0;flex:none;margin-top:2px;accent-color:var(--go)}
+.chk label:has(input:checked){border-color:var(--go);background:var(--go-bg)}
+#jamVerdict{font-weight:800;font-size:18px;margin-top:8px}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
@@ -94,8 +112,9 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 <header>
   <h1>מתי טסים</h1>
   <div class="sub" id="hdrPlace">בחר מיקום כדי לראות חלונות טיסה</div>
+  <nav class="tabs"><a href="#">מזג אוויר</a><a href="#jam">שיבושים</a></nav>
 </header>
-<main>
+<main id="wxPage">
 
 <section class="card" id="placeCard">
   <h2>מיקום</h2>
@@ -178,6 +197,135 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 <section class="card mute" id="srcCard">
   <b>מקור הנתונים:</b> Open-Meteo, שלושה מודלים עצמאיים: ECMWF (אירופה), ICON (גרמניה), GFS (ארה״ב). הפסיקה בכל שעה היא לפי רוב המודלים, ומסומן "חלוקים" כשהם לא מסכימים. הרוח נבדקת לכל טווח הגבהים מהקרקע ועד גובה הטיסה (50 מ׳), והפסיקה לפי הגובה הסוער ביותר בטווח. החישוב מבוסס על התחזית ל-10 ול-80 מטר.
   <div id="srcMeta" style="margin-top:6px"></div>
+</section>
+</main>
+<main id="jamPage" class="jam" hidden>
+
+<section class="card alert">
+  <h2>0 לוויינים = הרחפן טס "עיוור"</h2>
+  <p style="margin:0">כשבשלט מופיעים 0 לוויינים, הרחפן לא יודע איפה הוא. בגובה שלך (50 מ׳) גם המצלמות שמתחתיו לא עוזרות, כי לפי DJI הן מחזיקות את הרחפן רק בגובה 0.5 עד 30 מ׳. אז הוא עובר למצב <b>ATTI</b>:</p>
+  <ul>
+    <li><b>לא מרחף במקום.</b> כשעוזבים את הסטיקים הוא נסחף עם הרוח ולא בולם לבד.</li>
+    <li><b>אין חזרה הביתה (RTH).</b> נקודת הבית לא נרשמה. אם הקשר עם השלט נקטע, לפי DJI הרחפן נוחת איפה שהוא נמצא, או ממשיך להיסחף.</li>
+    <li><b>חיישני המכשולים והמצבים החכמים לא פעילים.</b></li>
+  </ul>
+  <p style="margin:0">טסת בסדר כי הרוח הייתה חלשה וראית את הרחפן. יום עם משב אחד חזק או ניתוק אחד של הווידאו, והרחפן יכול להיסחף לחוטי חשמל, לגג או לשטח שלא תמצא אותו.</p>
+</section>
+
+<section class="card">
+  <h2>לפני כל המראה (2 דקות)</h2>
+  <p class="mute" style="margin-top:0">סמן כל שורה. הסימונים מתאפסים כשעוברים לנקודה הבאה.</p>
+  <div class="chk" id="preChk">
+    <label><input type="checkbox" data-k="sat"><span><b>לוויינים:</b> מספר הלוויינים בשלט עולה ויציב (בדרך כלל 10 ומעלה), ולא קופץ.</span></label>
+    <label><input type="checkbox" data-k="home"><span><b>נקודת בית:</b> שמעת/ראית <span class="msg" dir="ltr">Home Point updated</span> (נקודת הבית נרשמה) לפני ההמראה.</span></label>
+    <label><input type="checkbox" data-k="map"><span><b>מיקום במפה:</b> הרחפן מופיע במפה של DJI Fly בדיוק איפה שאתה עומד, לא בלבנון, לא בים ולא "קופץ".</span></label>
+    <label><input type="checkbox" data-k="cmp"><span><b>מצפן:</b> אין הודעת שגיאת מצפן. ממריא מהקרקע, לא ממכסה מנוע, גג פח, או ליד ברזלים, מכוניות וקווי מתח.</span></label>
+    <label><input type="checkbox" data-k="bat"><span><b>סוללה:</b> מלאה. בקור: סוללה שהייתה ברכב החם (מעל 10°, עדיף 20°), וריחוף של דקה אחרי ההמראה.</span></label>
+    <label><input type="checkbox" data-k="wind"><span><b>רוח:</b> בדקת את התחזית בלשונית מזג אוויר, ואין התראת רוח חזקה.</span></label>
+    <label><input type="checkbox" data-k="rth"><span><b>גובה חזרה:</b> גובה ה-RTH מעל הבניינים והעצים הכי גבוהים באזור.</span></label>
+  </div>
+  <div id="jamVerdict" role="status"></div>
+  <div class="row" style="margin-top:8px"><button id="preReset">נקודה חדשה, אפס</button></div>
+</section>
+
+<section class="card">
+  <h2>0 לוויינים או GPS חלש לפני ההמראה?</h2>
+  <ol>
+    <li><b>חכה 2–3 דקות</b> עם הרחפן דולק על הקרקע, בשטח פתוח, רחוק מבניינים.</li>
+    <li><b>כבה והדלק</b> את הרחפן. לפעמים זה מספיק.</li>
+    <li><b>זוז כמה מאות מטרים</b> ונסה שוב. השיבוש לא תמיד אחיד.</li>
+    <li>עדיין 0? <b>ברירת המחדל: לא ממריאים.</b> דווח לאחראי ועבור לנקודה הבאה. תחזור אליה בהמשך היום.</li>
+  </ol>
+  <h3>אם האחראי אישר לטוס בכל זאת, בלי GPS</h3>
+  <ul>
+    <li>רק כשהרוח ממש חלשה. DJI עצמם מאפשרים המראה בלי לוויינים רק ברוח <b dir="ltr">&lt; 3 מ/ש</b> (בערך <span dir="ltr">11</span> קמ״ש) ועם חיישני מכשולים דלוקים.</li>
+    <li>אור יום טוב, שטח פתוח, ו<b>קו ראייה כל הזמן</b>. לא מאחורי בניין ולא רחוק.</li>
+    <li>אצבעות על הסטיקים בלי הפסקה. הרחפן לא יעצור לבד.</li>
+    <li>טיסה קצרה, והנחתה ידנית לידך. <b>לא לסמוך על RTH</b>.</li>
+  </ul>
+</section>
+
+<section class="card">
+  <h2>באוויר: פתאום ATTI או GPS חלש</h2>
+  <p class="mute" style="margin-top:0">תראה בשלט <span class="msg" dir="ltr">GPS signal weak. Hovering unstable</span> או <span class="msg" dir="ltr">Aircraft in Attitude mode. Unable to hover</span>, ובשורת המצב <span class="msg" dir="ltr">ATTI</span>.</p>
+  <ol>
+    <li><b>ידיים על הסטיקים.</b> הרחפן כבר לא עוצר לבד.</li>
+    <li><b>תקן נגד הסחיפה.</b> הסתכל על הרחפן עצמו, לא רק על המסך.</li>
+    <li><b>הבא אותו אליך</b> בקו ישר ובגובה בטוח מעל מכשולים.</li>
+    <li><b>מעל שטח פתוח, רד מתחת ל-30 מ׳.</b> שם המצלמות שלמטה יכולות לייצב אותו שוב (לא מעל מים, גג חלק או בחושך).</li>
+    <li><b>נחת ידנית לידך</b> וגמור את העבודה רק אחרי שהלוויינים חזרו.</li>
+  </ol>
+</section>
+
+<section class="card">
+  <h2>סוגי השיבושים</h2>
+  <p class="mute" style="margin-top:0">לחץ על כל אחד: מה זה, איך זה נראה בשלט, מה הסכנה ומה עושים.</p>
+
+  <details class="ty"><summary>שיבוש GPS (ג׳אמינג)<span class="lab n">נפוץ בצפון</span></summary>
+    <p><b>מה זה:</b> משדר חזק (בצפון בעיקר של צה״ל, נגד רחפנים וטילים) שמטביע את האות מהלוויינים. מאז 2023 מדווחים על שיבוש קבוע בצפון הארץ ובלבנון.</p>
+    <p><b>איך זה נראה:</b> 0 לוויינים או מעט מאוד, נקודת הבית לא נרשמת, <span class="msg" dir="ltr">ATTI</span> בשורת המצב.</p>
+    <p><b>הסכנה:</b> כל מה שבכרטיס האדום למעלה. סחיפה עם הרוח, אין RTH, אין בלימה אוטומטית.</p>
+    <p><b>מה עושים:</b> הצ׳קליסט "0 לוויינים לפני ההמראה" למעלה.</p>
+  </details>
+
+  <details class="ty"><summary>הטעיית GPS (ספופינג)<span class="lab n">הכי מסוכן</span></summary>
+    <p><b>מה זה:</b> אות מזויף שגורם לרחפן לחשוב שהוא במקום אחר. מטוסים באזור "רואים" את עצמם למשל מעל ביירות או מעל נתב״ג.</p>
+    <p><b>איך זה נראה:</b> דווקא <b>הרבה</b> לוויינים, אבל המיקום במפה לא נכון או קופץ. נקודת הבית רחוקה ממך. הודעה פתאומית על אזור אסור או הגבלת גובה במקום שבדרך כלל מותר. הרחפן "זז" או מראה מהירות כשהוא אמור לרחף.</p>
+    <p><b>הסכנה:</b> הרחפן מנסה "לתקן" את עצמו לכיוון המיקום המזויף, יכול לברוח הצידה פתאום. RTH יכול לטוס לכיוון הלא נכון. מערכת האזורים האסורים של DJI יכולה לנחות אותו בכוח או לא לתת להמריא.</p>
+    <p><b>מה עושים:</b> לפני ההמראה: אם המיקום במפה לא נכון, לא ממריאים. באוויר: אם הוא בורח או מתחיל לחזור בכיוון מוזר, <b>לחץ על כפתור העצירה/RTH בשלט כדי לבטל</b>, קח שליטה ידנית ונחת לידך.</p>
+  </details>
+
+  <details class="ty"><summary>מעל 30 מ׳ בלי GPS (אין ייצוב מצלמות)<span class="lab w">רלוונטי ל-50 מ׳</span></summary>
+    <p><b>מה זה:</b> בלי לוויינים הרחפן נעזר במצלמות למטה, אבל לפי DJI הן עובדות טוב רק בגובה 0.5 עד 30 מ׳, באור טוב, מעל משטח עם טקסטורה.</p>
+    <p><b>איך זה נראה:</b> נמוך הרחפן יציב יחסית, ומעל 30 מ׳ מתחיל להיסחף.</p>
+    <p><b>מה עושים:</b> בלי GPS, לעבוד כמה שיותר נמוך ולטוס בזהירות. מעל מים, גג לבן חלק או בשעת דמדומים, המצלמות לא יעזרו גם נמוך.</p>
+  </details>
+
+  <details class="ty"><summary>הפרעה למצפן (מגנטית)<span class="lab w">ליד ברזל וחשמל</span></summary>
+    <p><b>מה זה:</b> ברזל ומתכת (גגות פח, ברזלי בניין, מכוניות, קונסטרוקציות של פאנלים קיימים), קווי מתח ואנטנות סלולריות משבשים את המצפן.</p>
+    <p><b>איך זה נראה:</b> הודעת שגיאת מצפן או בקשת כיול, נורה מהבהבת אדום-צהוב, הרחפן "מתעגל" או טס באלכסון במקום ישר.</p>
+    <p><b>הסכנה:</b> הרחפן לא יודע לאן הוא פונה, ועלול לטוס בכיוון לא צפוי ואף לעבור ל-ATTI.</p>
+    <p><b>מה עושים:</b> להמריא מהקרקע, לפחות כמה מטרים ממכוניות וממתכת. אם יש שגיאה: לזוז ולהדליק מחדש. לכייל רק כשהאפליקציה מבקשת, ורק רחוק ממתכת. באוויר: להתרחק מהמבנה ולעלות קצת.</p>
+  </details>
+
+  <details class="ty"><summary>ניתוק קשר או וידאו<span class="lab w">מאחורי בניינים</span></summary>
+    <p><b>מה זה:</b> הקשר בין השלט לרחפן נחסם (בניין, עצים, גבעה) או מופרע (אנטנות סלולריות, הרבה Wi-Fi).</p>
+    <p><b>איך זה נראה:</b> תמונה קופאת או מפוקסלת, פסים אדומים בעוצמת האות, <span class="msg" dir="ltr">Weak signal</span>.</p>
+    <p><b>הסכנה:</b> אחרי יותר מ-6 שניות בלי קשר, הרחפן מבצע את הפעולה שהגדרת (בדרך כלל RTH). <b>עם GPS תקין הוא חוזר. בלי GPS הוא נוחת או נסחף במקום שבו הוא נמצא.</b></p>
+    <p><b>מה עושים:</b> לעמוד עם קו ראייה לרחפן, אנטנות השלט מכוונות אליו. אם האות נחלש: לעלות מעט ולהתקרב. ביום של שיבוש GPS: להישאר קרוב במיוחד.</p>
+  </details>
+
+  <details class="ty"><summary>רוח חזקה<span class="lab w">ATTI + רוח = מסוכן</span></summary>
+    <p><b>איך זה נראה:</b> <span class="msg" dir="ltr">High wind velocity</span>, הרחפן נוטה ומתקדם לאט נגד הרוח.</p>
+    <p><b>הסכנה:</b> לפי DJI רוח חזקה יכולה למנוע חזרה הביתה. בלי GPS הרוח פשוט לוקחת את הרחפן.</p>
+    <p><b>מה עושים:</b> לבדוק בלשונית מזג אוויר. להתחיל את הטיסה נגד הרוח, כדי שהחזרה תהיה עם הרוח. בהתראה: לחזור מיד ונמוך.</p>
+  </details>
+
+  <details class="ty"><summary>סוללה חלשה או קור<span class="lab w">בוקר חורפי</span></summary>
+    <p><b>מה זה:</b> בקור הסוללה נותנת פחות כוח ואחוזים יורדים מהר. לפי DJI: לא לטוס מתחת ל-<span dir="ltr">‎-10°</span>, בין <span dir="ltr">‎-10°</span> ל-5° להתחיל עם סוללה מלאה ולרחף קצת אחרי ההמראה, ולחמם את הסוללה מעל 10° (עדיף 20°).</p>
+    <p><b>איך זה נראה:</b> אחוזים יורדים בקפיצות, התראת סוללה חלשה מוקדם מהרגיל.</p>
+    <p><b>מה עושים:</b> לשמור סוללות ברכב החם ולא בתא המטען. לחזור בהתראה הראשונה, לא לחכות לנחיתה אוטומטית.</p>
+  </details>
+</section>
+
+<section class="card">
+  <h2>יש היום שיבוש באזור?</h2>
+  <p class="mute" style="margin-top:0">אין מקור ציבורי שמראה שיבוש בזמן אמת בגובה של רחפן. המפה הזאת בונה את התמונה מהמטוסים שטסו ביממה האחרונה (בגובה רב), אז היא רק אינדיקציה. אדום בצפון = סביר שתראה בעיות לוויינים.</p>
+  <div class="row"><a class="btnlink" id="gpsjamLink" href="https://gpsjam.org/?lat=33.0&amp;lon=35.6&amp;z=8" target="_blank" rel="noopener">מפת שיבושים (gpsjam.org)</a></div>
+  <h3>היומן שלי: מה היה בשטח</h3>
+  <p class="mute" style="margin-top:0">כל פעם שאתה בודק לוויינים, סמן. עם הזמן תראה איפה ומתי זה קורה, ותוכל להראות לאחראי.</p>
+  <input id="satPlace" placeholder="איפה? (יישוב)" style="margin-bottom:8px">
+  <div class="row">
+    <button class="pri" data-sat="ok">לוויינים תקינים</button>
+    <button data-sat="low">מעט / קופץ</button>
+    <button data-sat="zero">0 לוויינים</button>
+    <button data-sat="spoof">מיקום שגוי</button>
+  </div>
+  <div id="satLog" style="margin-top:10px"></div>
+</section>
+
+<section class="card mute">
+  <b>מקורות:</b> מדריך המשתמש של DJI Mini 5 Pro (מהדורת אפריל 2026): ATTI, ראייה 0.5–30 מ׳, המראה בלי לוויינים ברוח עד 3 מ/ש, ניתוק אחרי 6 שניות, טמפרטורות סוללה. הודעות השגיאה מתוך מאגר ההודעות של AirData. מצב השיבוש בצפון: דיווחים מ-2023 עד 2026 (Times of Israel, NPR, עדכון EASA מיולי 2026). זה מדריך עזר, לא תחליף להנחיות החברה ורשות התעופה.
 </section>
 </main>
 <div class="toast" id="toast" role="status"></div>
@@ -536,6 +684,35 @@ $('planStart').addEventListener('change',()=>{store.set('pstart',$('planStart').
 renderCal();
 renderSet();render();load();
 try{initMap()}catch(e){$('mapStat').textContent='המפה לא נטענה'}
+}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const get=(k,d)=>{try{const v=localStorage.getItem('mt_'+k);return v?JSON.parse(v):d}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem('mt_'+k,JSON.stringify(v))}catch(e){}};
+function show(){const jam=location.hash==='#jam';$('jamPage').hidden=!jam;$('wxPage').hidden=jam;
+  document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',(a.getAttribute('href')==='#jam')===jam));
+  if(!jam)setTimeout(()=>window.dispatchEvent(new Event('resize')),50);window.scrollTo(0,0)}
+addEventListener('hashchange',show);show();
+const boxes=[...document.querySelectorAll('#preChk input')];
+function verdict(){const st=get('pre',{});boxes.forEach(b=>b.checked=!!st[b.dataset.k]);
+  const n=boxes.filter(b=>b.checked).length,v=$('jamVerdict');
+  const NM={sat:'לוויינים',home:'נקודת בית',map:'מיקום במפה',cmp:'מצפן',bat:'סוללה',wind:'רוח',rth:'גובה חזרה'};
+  const miss=boxes.filter(b=>!b.checked).map(b=>NM[b.dataset.k]);
+  v.textContent=!n?'':!miss.length?'✓ הכל תקין, אפשר להמריא':'עוד לא: '+miss.join(', ')+((!st.sat||!st.home||!st.map)?'. בלי לוויינים, נקודת בית ומיקום נכון לא ממריאים.':'');
+  v.style.color=n===boxes.length?'var(--go)':'var(--no)'}
+boxes.forEach(b=>b.addEventListener('change',()=>{const st=get('pre',{});st[b.dataset.k]=b.checked;put('pre',st);verdict()}));
+$('preReset').addEventListener('click',()=>{put('pre',{});verdict()});verdict();
+const LBL={ok:'תקין',low:'מעט / קופץ',zero:'0 לוויינים',spoof:'מיקום שגוי'},COL={ok:'go',low:'wa',zero:'no',spoof:'no'};
+function draw(){const log=get('sat',[]);
+  $('satLog').innerHTML=log.length?`<table class="log"><tr><th>מתי</th><th>איפה</th><th>מצב</th></tr>${log.slice().reverse().slice(0,40).map(e=>`<tr><td dir="ltr" style="text-align:end">${esc(e.t)}</td><td>${esc(e.p)}</td><td style="color:var(--${COL[e.s]});font-weight:700">${LBL[e.s]}</td></tr>`).join('')}</table>`:'<p class="mute">עוד אין סימונים.</p>'}
+document.querySelectorAll('[data-sat]').forEach(b=>b.addEventListener('click',()=>{
+  const d=new Date(),t=new Intl.DateTimeFormat('he-IL',{timeZone:'Asia/Jerusalem',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(d).replace(',','');
+  const log=get('sat',[]);log.push({t,p:$('satPlace').value.trim(),s:b.dataset.sat});put('sat',log.slice(-300));draw();
+  const tt=$('toast');tt.textContent='נשמר';tt.classList.add('on');setTimeout(()=>tt.classList.remove('on'),1800)}));
+draw();
 }
 </script>
 </body>
