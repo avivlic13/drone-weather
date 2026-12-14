@@ -325,8 +325,9 @@ function choose(p){cur=p;store.set('cur',cur);if(!places.some(x=>x.lat===p.lat&&
 /* ---------- calibration ---------- */
 function parseDate(s){const m=s.match(/(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?/);if(!m)return null;let y=m[3]?+m[3]:+nowLocal().slice(0,4);if(y<100)y+=2000;return `${y}-${pad(+m[2])}-${pad(+m[1])}`}
 const AREA=[[32.79,35.53],[32.99,35.69],[32.97,35.54],[33.21,35.57],[33.17,35.61],[32.85,35.78],[33.10,35.79]]; // Tiberias, Katzrin, Rosh Pina, Kiryat Shmona, Hula, south Golan, Ein Zivan
-const PAST=['2026-08-20','2026-08-24','2026-08-26','2026-09-02','2026-09-03','2026-09-08','2026-09-22','2026-09-24','2026-09-30','2026-10-04','2026-10-05','2026-10-13','2026-10-20','2026-10-29','2026-11-05','2026-11-19','2026-11-20','2026-11-26','2026-12-01'];
+const PAST=['2026-08-20','2026-08-24','2026-08-26','2026-09-02','2026-09-03','2026-09-08','2026-09-22','2026-09-24','2026-09-30','2026-10-04','2026-10-05','2026-10-13','2026-10-20','2026-10-29','2026-11-05','2026-11-19','2026-11-20','2026-11-26','2026-12-01','2026-12-10'];
 let CAL=store.get('cal4',PAST.map(d=>({d,flew:'yes'})));
+for(const d of PAST)if(!CAL.some(r=>r.d===d)){CAL.push({d,flew:'yes'})}CAL.sort((a,b)=>a.d<b.d?-1:1);store.set('cal4',CAL); // merge newly added past days into the phone's saved list
 function renderCal(){
   $('calSum').textContent='ימי העבודה שלי ('+CAL.length+') – לחץ לעריכה';
   $('calRows').innerHTML=CAL.map((r,i)=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)">
