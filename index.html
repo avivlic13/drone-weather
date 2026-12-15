@@ -460,11 +460,21 @@ function renderLog(){
   $('logTable').innerHTML=rows.length?`<table class="log"><tr><th>יום</th><th>איפה</th><th>בפועל</th><th>תחזית · רוח/משבים</th></tr>${rows.map(r=>{const ev=r.ev.filter(e=>e.L!=null);const L=ev.length?Math.max(...ev.map(e=>e.L)):null;const g=ev.filter(e=>e.g!=null).map(e=>e.g);const w=ev.filter(e=>e.wa!=null).map(e=>e.wa);
     return `<tr><td>${dayName(r.d)} ${esc(dmy(r.d))}${r.ev.length?' · <span dir="ltr">'+r.ev.map(e=>esc(e.t.slice(11,16))).join(', ')+'</span>':''}</td><td>${esc(r.places.join(', '))||'<span class="mute">אזור העבודה</span>'}</td><td>${F[r.flew]||''}</td><td>${L==null?'<span class="mute">לא נרשמה תחזית</span>':TAG[L]+(w.length?' · '+f1(Math.max(...w))+'/'+f1(Math.max(...g)):'')}</td></tr>`}).join('')}</table>`:'<p class="mute">עוד אין דיווחים.</p>';
 }
+let filling=false;
+async function fillMissing(){ // backfill the forecast for reports saved without one (no signal, forecast not loaded yet)
+  if(filling)return;filling=true;let changed=false;
+  try{for(const e of log){if(e.L!=null||e.lat==null||e.tried>=3)continue;const d=e.t.slice(0,10);
+    const base=d>=nowLocal().slice(0,10)?'https://api.open-meteo.com/v1/forecast?forecast_days=2&':'https://historical-forecast-api.open-meteo.com/v1/forecast?start_date='+d+'&end_date='+d+'&';
+    try{const r=await fetch(base+'latitude='+e.lat+'&longitude='+e.lon+'&hourly='+HV.join(',')+'&daily=sunrise,sunset&models='+MODELS.map(m=>m.id).join(',')+'&timezone=Asia%2FJerusalem&wind_speed_unit=ms');if(!r.ok)throw 0;
+      const h=build(await r.json()).hours.find(x=>x.t.slice(0,13)===e.t.slice(0,13));if(h){Object.assign(e,{L:h.L,wa:h.wa,g:h.g,p:h.p,late:true});changed=true}else e.tried=(e.tried||0)+1}
+    catch(err){e.tried=(e.tried||0)+1}}}finally{filling=false}
+  store.set('log',log);if(changed)renderLog();
+}
 function addLog(flew){
   if(!cur){toast('בחר קודם מיקום');return}
   const now=nowLocal();let h=null;if(data){const {hours}=build(data.raw);h=hours.find(x=>x.t.slice(0,13)===now.slice(0,13))}
   log.push({t:now,place:cur.name,lat:cur.lat,lon:cur.lon,flew,L:h?h.L:null,wa:h?h.wa:null,g:h?h.g:null,p:h?h.p:null});
-  store.set('log',log);try{if(flew!=='other'){const d=now.slice(0,10);const r=CAL.find(x=>x.d===d);if(!r)CAL.push({d,flew});else if(flew==='yes')r.flew='yes';CAL.sort((a,b)=>a.d<b.d?-1:1);store.set('cal4',CAL);renderCal()}}catch(e){}
+  store.set('log',log);if(!h)setTimeout(fillMissing,500);try{if(flew!=='other'){const d=now.slice(0,10);const r=CAL.find(x=>x.d===d);if(!r)CAL.push({d,flew});else if(flew==='yes')r.flew='yes';CAL.sort((a,b)=>a.d<b.d?-1:1);store.set('cal4',CAL);renderCal()}}catch(e){}
   renderLog();toast('נשמר. תודה!');
 }
 
@@ -694,7 +704,7 @@ $('planStay').innerHTML=MINS.map(v=>`<option${v===store.get('pstay',20)?' select
 {const o=[];for(let m=5*60;m<=14*60;m+=15)o.push(hm(m));$('planStart').innerHTML=o.map(t=>`<option value="${t}">${t}</option>`).join('');$('planStart').value=store.get('pstart','07:30');}
 $('planStart').addEventListener('change',()=>{store.set('pstart',$('planStart').value);mapToDay($('planDay').value,Math.floor(mins($('planStart').value)/60))});
 renderCal();
-renderSet();render();load();
+renderSet();render();load();setTimeout(fillMissing,1500);
 try{initMap()}catch(e){$('mapStat').textContent='המפה לא נטענה'}
 }
 </script>
