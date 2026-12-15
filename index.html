@@ -897,7 +897,7 @@ sims.bat=box=>{const {svg,st,btn,range}=frame(box,180,'המחשה בלבד: המ
   return dt=>{t+=dt;if(run>0&&run<30)run=Math.min(30,run+dt*3);const m=run;at(cur,{points:m?line(T,m):''});
     const p=m?curve(T,m):100;at(lvl,{width:30*p/100});S(lvl,`fill:var(--${p>40?'go':p>20?'wa':'no'})`);pct.textContent=Math.round(p)+'%';
     let w20=30;for(let mm=0;mm<=30;mm+=.25)if(curve(T,mm)<=20){w20=mm;break}let r20=30;for(let mm=0;mm<=30;mm+=.25)if(curve(20,mm)<=20){r20=mm;break}
-    st.innerHTML=T<-10?'<span class="bad">מתחת ל-10- לא טסים</span>':`התראת סוללה אחרי כ-<b dir="ltr">${Math.round(w20)}</b> דק׳ (סוללה חמה: כ-<span dir="ltr">${Math.round(r20)}</span>) `+(T<10?'<span class="bad">· קור: קפיצה מהירה באחוזים בהמראה</span>':'<span class="ok">· סוללה חמה</span>')}};
+    st.innerHTML=(T<=-10?'<span class="bad">בגבול: מתחת ל<span dir="ltr">-10°</span> אסור לטוס</span> · ':'')+`התראת סוללה אחרי כ-<b dir="ltr">${Math.round(w20)}</b> דק׳ (סוללה חמה: כ-<span dir="ltr">${Math.round(r20)}</span>) `+(T<10?'<span class="bad">· קור: קפיצה מהירה באחוזים בהמראה</span>':(T<20?'<span class="wa">· סבירה, עדיף לחמם ל-20°</span>':'<span class="ok">· סוללה חמה</span>'))}};
 
 const live=[];document.querySelectorAll('.sim[data-sim]').forEach(b=>{const f=sims[b.dataset.sim];if(!f)return;let step=null;const det=b.closest('details');
   const start=()=>{if(!step)step=f(b)};if(!det||det.open)start();if(det)det.addEventListener('toggle',()=>{if(det.open)start()});live.push({b,det,get step(){return step}})});
