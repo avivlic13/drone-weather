@@ -104,6 +104,16 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 .chk label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);cursor:pointer}
 .chk input{width:22px;height:22px;min-height:0;flex:none;margin-top:2px;accent-color:var(--go)}
 .chk label:has(input:checked){border-color:var(--go);background:var(--go-bg)}
+.sim{margin:8px 0;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+.sim svg{display:block;width:100%;height:auto;background:light-dark(#e6f1fc,#0a1828);touch-action:manipulation}
+.sim svg text{font:700 11px Heebo,system-ui,sans-serif}
+.sim .st{padding:6px 10px 2px;font-weight:700;font-size:14px;min-height:30px}
+.sim .ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:4px 10px 10px}
+.sim .ctl button{min-height:40px;font-size:14px;padding:0 10px}
+.sim .ctl label{display:flex;align-items:center;gap:8px;width:100%;font-size:14px}
+.sim .ctl input[type=range]{flex:1;min-height:32px;padding:0;border:0;background:none}
+.sim .hint{font-size:12px;color:var(--mute);padding:0 10px 8px}
+.sim .bad{color:var(--no)}.sim .ok{color:var(--go)}.sim .wa{color:var(--wa)}
 #jamVerdict{font-weight:800;font-size:18px;margin-top:8px}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
@@ -259,9 +269,10 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 
 <section class="card">
   <h2>סוגי השיבושים</h2>
-  <p class="mute" style="margin-top:0">לחץ על כל אחד: מה זה, איך זה נראה בשלט, מה הסכנה ומה עושים.</p>
+  <p class="mute" style="margin-top:0">לחץ על כל אחד: המחשה שאפשר להפעיל, ומתחתיה מה זה, איך זה נראה בשלט, מה הסכנה ומה עושים.</p>
 
-  <details class="ty"><summary>שיבוש GPS (ג׳אמינג)<span class="lab n">נפוץ בצפון</span></summary>
+  <details class="ty" open><summary>שיבוש GPS (ג׳אמינג)<span class="lab n">נפוץ בצפון</span></summary>
+    <div class="sim" data-sim="jam"></div>
     <p><b>מה זה:</b> משדר חזק (בצפון בעיקר של צה״ל, נגד רחפנים וטילים) שמטביע את האות מהלוויינים. מאז 2023 מדווחים על שיבוש קבוע בצפון הארץ ובלבנון.</p>
     <p><b>איך זה נראה:</b> 0 לוויינים או מעט מאוד, נקודת הבית לא נרשמת, <span class="msg" dir="ltr">ATTI</span> בשורת המצב.</p>
     <p><b>הסכנה:</b> כל מה שבכרטיס האדום למעלה. סחיפה עם הרוח, אין RTH, אין בלימה אוטומטית.</p>
@@ -269,6 +280,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
   </details>
 
   <details class="ty"><summary>הטעיית GPS (ספופינג)<span class="lab n">הכי מסוכן</span></summary>
+    <div class="sim" data-sim="spoof"></div>
     <p><b>מה זה:</b> אות מזויף שגורם לרחפן לחשוב שהוא במקום אחר. מטוסים באזור "רואים" את עצמם למשל מעל ביירות או מעל נתב״ג.</p>
     <p><b>איך זה נראה:</b> דווקא <b>הרבה</b> לוויינים, אבל המיקום במפה לא נכון או קופץ. נקודת הבית רחוקה ממך. הודעה פתאומית על אזור אסור או הגבלת גובה במקום שבדרך כלל מותר. הרחפן "זז" או מראה מהירות כשהוא אמור לרחף.</p>
     <p><b>הסכנה:</b> הרחפן מנסה "לתקן" את עצמו לכיוון המיקום המזויף, יכול לברוח הצידה פתאום. RTH יכול לטוס לכיוון הלא נכון. מערכת האזורים האסורים של DJI יכולה לנחות אותו בכוח או לא לתת להמריא.</p>
@@ -276,12 +288,14 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
   </details>
 
   <details class="ty"><summary>מעל 30 מ׳ בלי GPS (אין ייצוב מצלמות)<span class="lab w">רלוונטי ל-50 מ׳</span></summary>
+    <div class="sim" data-sim="alt"></div>
     <p><b>מה זה:</b> בלי לוויינים הרחפן נעזר במצלמות למטה, אבל לפי DJI הן עובדות טוב רק בגובה 0.5 עד 30 מ׳, באור טוב, מעל משטח עם טקסטורה.</p>
     <p><b>איך זה נראה:</b> נמוך הרחפן יציב יחסית, ומעל 30 מ׳ מתחיל להיסחף.</p>
     <p><b>מה עושים:</b> בלי GPS, לעבוד כמה שיותר נמוך ולטוס בזהירות. מעל מים, גג לבן חלק או בשעת דמדומים, המצלמות לא יעזרו גם נמוך.</p>
   </details>
 
   <details class="ty"><summary>הפרעה למצפן (מגנטית)<span class="lab w">ליד ברזל וחשמל</span></summary>
+    <div class="sim" data-sim="cmp"></div>
     <p><b>מה זה:</b> ברזל ומתכת (גגות פח, ברזלי בניין, מכוניות, קונסטרוקציות של פאנלים קיימים), קווי מתח ואנטנות סלולריות משבשים את המצפן.</p>
     <p><b>איך זה נראה:</b> הודעת שגיאת מצפן או בקשת כיול, נורה מהבהבת אדום-צהוב, הרחפן "מתעגל" או טס באלכסון במקום ישר.</p>
     <p><b>הסכנה:</b> הרחפן לא יודע לאן הוא פונה, ועלול לטוס בכיוון לא צפוי ואף לעבור ל-ATTI.</p>
@@ -289,6 +303,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
   </details>
 
   <details class="ty"><summary>ניתוק קשר או וידאו<span class="lab w">מאחורי בניינים</span></summary>
+    <div class="sim" data-sim="link"></div>
     <p><b>מה זה:</b> הקשר בין השלט לרחפן נחסם (בניין, עצים, גבעה) או מופרע (אנטנות סלולריות, הרבה Wi-Fi).</p>
     <p><b>איך זה נראה:</b> תמונה קופאת או מפוקסלת, פסים אדומים בעוצמת האות, <span class="msg" dir="ltr">Weak signal</span>.</p>
     <p><b>הסכנה:</b> אחרי יותר מ-6 שניות בלי קשר, הרחפן מבצע את הפעולה שהגדרת (בדרך כלל RTH). <b>עם GPS תקין הוא חוזר. בלי GPS הוא נוחת או נסחף במקום שבו הוא נמצא.</b></p>
@@ -296,12 +311,14 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
   </details>
 
   <details class="ty"><summary>רוח חזקה<span class="lab w">ATTI + רוח = מסוכן</span></summary>
+    <div class="sim" data-sim="wind"></div>
     <p><b>איך זה נראה:</b> <span class="msg" dir="ltr">High wind velocity</span>, הרחפן נוטה ומתקדם לאט נגד הרוח.</p>
     <p><b>הסכנה:</b> לפי DJI רוח חזקה יכולה למנוע חזרה הביתה. בלי GPS הרוח פשוט לוקחת את הרחפן.</p>
     <p><b>מה עושים:</b> לבדוק בלשונית מזג אוויר. להתחיל את הטיסה נגד הרוח, כדי שהחזרה תהיה עם הרוח. בהתראה: לחזור מיד ונמוך.</p>
   </details>
 
   <details class="ty"><summary>סוללה חלשה או קור<span class="lab w">בוקר חורפי</span></summary>
+    <div class="sim" data-sim="bat"></div>
     <p><b>מה זה:</b> בקור הסוללה נותנת פחות כוח ואחוזים יורדים מהר. לפי DJI: לא לטוס מתחת ל-<span dir="ltr">‎-10°</span>, בין <span dir="ltr">‎-10°</span> ל-5° להתחיל עם סוללה מלאה ולרחף קצת אחרי ההמראה, ולחמם את הסוללה מעל 10° (עדיף 20°).</p>
     <p><b>איך זה נראה:</b> אחוזים יורדים בקפיצות, התראת סוללה חלשה מוקדם מהרגיל.</p>
     <p><b>מה עושים:</b> לשמור סוללות ברכב החם ולא בתא המטען. לחזור בהתראה הראשונה, לא לחכות לנחיתה אוטומטית.</p>
@@ -735,6 +752,156 @@ document.querySelectorAll('[data-sat]').forEach(b=>b.addEventListener('click',()
   const log=get('sat',[]);log.push({t,p:$('satPlace').value.trim(),s:b.dataset.sat});put('sat',log.slice(-300));draw();
   const tt=$('toast');tt.textContent='נשמר';tt.classList.add('on');setTimeout(()=>tt.classList.remove('on'),1800)}));
 draw();
+}
+</script>
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const at=(e,a)=>{for(const k in a)e.setAttribute(k,a[k])};
+const C=(v,a,b)=>Math.max(a,Math.min(b,v));
+function frame(box,h,hint){box.innerHTML='';const svg=el('svg',{viewBox:`0 0 320 ${h}`,dir:'ltr'},box);
+  const st=document.createElement('div');st.className='st';st.setAttribute('role','status');box.appendChild(st);
+  const ctl=document.createElement('div');ctl.className='ctl';box.appendChild(ctl);
+  const hn=document.createElement('div');hn.className='hint';hn.textContent=hint||'המחשה מפושטת, לא בקנה מידה.';box.appendChild(hn);
+  const btn=(txt,fn,pri)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;if(pri)b.className='pri';b.addEventListener('click',()=>fn(b));ctl.appendChild(b);return b};
+  const range=(lab,min,max,val,fn)=>{const l=document.createElement('label');const s=document.createElement('span');const r=document.createElement('input');r.type='range';Object.assign(r,{min,max,value:val,step:1});l.append(s,r);ctl.appendChild(l);const u=()=>{s.innerHTML=lab(+r.value);fn(+r.value)};r.addEventListener('input',u);u();return r};
+  const hold=(txt,fn)=>{const b=btn(txt,()=>{});const on=v=>e=>{e.preventDefault();fn(v)};b.addEventListener('pointerdown',on(true));['pointerup','pointerleave','pointercancel'].forEach(x=>b.addEventListener(x,on(false)));b.style.userSelect='none';return b};
+  return {svg,st,btn,range,hold}}
+const S=(e,s)=>e.setAttribute('style',s);
+function ground(svg,y){el('rect',{x:0,y,width:320,height:200-y,style:'fill:light-dark(#cfe3c0,#1b2e1d)'},svg)}
+function droneSide(svg){const g=el('g',{},svg);el('line',{x1:-15,y1:-3,x2:15,y2:-3,style:'stroke:var(--ink);stroke-width:2.5'},g);
+  el('ellipse',{cx:-15,cy:-6,rx:8,ry:1.8,style:'fill:var(--mute)'},g);el('ellipse',{cx:15,cy:-6,rx:8,ry:1.8,style:'fill:var(--mute)'},g);
+  el('rect',{x:-8,y:-4,width:16,height:8,rx:3,style:'fill:var(--acc)'},g);el('circle',{cx:0,cy:6,r:2.5,style:'fill:var(--ink)'},g);return g}
+function droneTop(svg,col){const g=el('g',{},svg);[[-9,-9],[9,-9],[-9,9],[9,9]].forEach(([x,y])=>{el('line',{x1:0,y1:0,x2:x,y2:y,style:'stroke:var(--ink);stroke-width:2'},g);el('circle',{cx:x,cy:y,r:5,style:'fill:none;stroke:var(--ink);stroke-width:1.5'},g)});
+  el('rect',{x:-4,y:-6,width:8,height:12,rx:2,style:'fill:'+(col||'var(--acc)')},g);el('path',{d:'M0 -12 L3 -7 L-3 -7Z',style:'fill:var(--no)'},g);return g}
+function pilot(svg,x,y){const g=el('g',{},svg);el('circle',{cx:x,cy:y-24,r:5,style:'fill:var(--ink)'},g);el('line',{x1:x,y1:y-19,x2:x,y2:y-7,style:'stroke:var(--ink);stroke-width:3'},g);
+  el('line',{x1:x,y1:y-7,x2:x-4,y2:y,style:'stroke:var(--ink);stroke-width:2.5'},g);el('line',{x1:x,y1:y-7,x2:x+4,y2:y,style:'stroke:var(--ink);stroke-width:2.5'},g);el('rect',{x:x+1,y:y-17,width:8,height:5,rx:1,style:'fill:var(--mute)'},g);return g}
+function sat(svg,x,y){const g=el('g',{},svg);el('rect',{x:x-3,y:y-3,width:6,height:6,style:'fill:var(--ink)'},g);el('rect',{x:x-12,y:y-2,width:8,height:4,style:'fill:var(--acc)'},g);el('rect',{x:x+4,y:y-2,width:8,height:4,style:'fill:var(--acc)'},g);return g}
+function house(svg,x,y,w,h,col){el('rect',{x,y:y-h,width:w,height:h,style:'fill:'+(col||'light-dark(#f2e6d8,#3a3226)')+';stroke:var(--mute)'},svg);el('path',{d:`M${x-4} ${y-h} L${x+w/2} ${y-h-12} L${x+w+4} ${y-h}Z`,style:'fill:light-dark(#b5523b,#7a3a2a)'},svg)}
+function windArrows(svg,ys){return ys.map(y=>{const t=el('text',{x:0,y,style:'fill:var(--mute);opacity:.7'},svg);t.textContent='→ → →';return t})}
+const txt=(svg,x,y,s,st)=>{const t=el('text',{x,y,'text-anchor':'middle',style:'fill:var(--ink);'+(st||'')},svg);t.textContent=s;return t};
+const sims={};
+
+// 1. Jamming
+sims.jam=box=>{const {svg,st,btn,hold}=frame(box,190);ground(svg,170);
+  el('path',{d:'M215 171 Q265 118 322 171Z',style:'fill:light-dark(#b9d3a4,#223a24)'},svg);
+  el('line',{x1:272,y1:140,x2:272,y2:104,style:'stroke:var(--mute);stroke-width:3'},svg);el('circle',{cx:272,cy:102,r:4,style:'fill:var(--no)'},svg);txt(svg,272,160,'משבש','font-size:10px');
+  const waves=[0,1,2].map(()=>el('circle',{cx:272,cy:102,r:0,style:'fill:none;stroke:var(--no);stroke-width:2'},svg));
+  const SP=[[45,16],[150,12],[250,18]];const lines=SP.map(([x,y])=>el('line',{x1:x,y1:y,style:'stroke:var(--go);stroke-width:1.5;stroke-dasharray:4 4'},svg));SP.forEach(([x,y])=>sat(svg,x,y));
+  pilot(svg,28,170);const wa=windArrows(svg,[60,130]);const d=droneSide(svg);
+  const mark=el('line',{x1:120,y1:72,x2:120,y2:108,style:'stroke:var(--go);stroke-dasharray:3 3'},svg);
+  let jam=false,n=14,x=120,v=0,push=false,t=0;
+  const b=btn('הפעל שיבוש',b=>{jam=!jam;b.textContent=jam?'כבה שיבוש':'הפעל שיבוש'},true);
+  hold('החזק סטיק נגד הרוח',v=>push=v);btn('התחל מחדש',()=>{jam=false;b.textContent='הפעל שיבוש';n=14;x=120;v=0});
+  return dt=>{t+=dt;n=C(n+(jam?-9:6)*dt,0,14);const atti=n<4;
+    const tv=atti?(push?-14:9):(push?-14:0);v+=(tv-v)*Math.min(1,dt*(atti?1.2:4));x=C(x+v*dt,40,318);
+    const y=90+Math.sin(t*(atti?3:2))*(atti?3:1.2);at(d,{transform:`translate(${x} ${y}) rotate(${C(v*.6,-12,12)})`});
+    lines.forEach((l,i)=>{at(l,{x2:x,y2:y-6,'stroke-dashoffset':-t*20});S(l,`stroke:${jam?'var(--mute)':'var(--go)'};stroke-width:1.5;stroke-dasharray:4 4;opacity:${C(n/14,0.08,1)}`)});
+    waves.forEach((w,i)=>{const r=jam?(t*45+i*45)%135:0;at(w,{r});S(w,`fill:none;stroke:var(--no);stroke-width:2;opacity:${jam?1-r/135:0}`)});
+    wa.forEach((a,i)=>at(a,{x:((t*30+i*120)%360)-40}));
+    const off=Math.round((x-120)/2);
+    st.innerHTML=`לוויינים: <span dir="ltr">${Math.round(n)}</span> · `+(atti?`<span class="bad">ATTI: לא מחזיק מקום, נסחף ${Math.abs(off)} מ׳</span>`:`<span class="ok">GPS: מחזיק מקום</span>`)+(x>=318?' · <span class="bad">יצא מטווח הראייה!</span>':'')}};
+
+// 2. Spoofing
+sims.spoof=box=>{const {svg,st,btn}=frame(box,200,'בספופינג הרחפן "בטוח" שהוא במקום אחר, ומתקן את עצמו לכיוון ההפוך מהשקר.');
+  el('rect',{x:0,y:0,width:320,height:200,style:'fill:light-dark(#dfeccf,#16261a)'},svg);
+  el('rect',{x:0,y:0,width:320,height:26,style:'fill:light-dark(#f4d7d3,#3a1a17)'},svg);txt(svg,160,17,'↑ לבנון (המיקום המזויף)','fill:var(--no)');
+  house(svg,180,140,40,22);pilot(svg,60,180);const H=el('g',{},svg);el('circle',{cx:70,cy:150,r:9,style:'fill:none;stroke:var(--go);stroke-width:2'},H);txt(svg,70,154,'H','fill:var(--go)');
+  const ghostLine=el('line',{style:'stroke:var(--no);stroke-dasharray:3 3'},svg);const ghost=droneTop(svg,'var(--no)');S(ghost,'opacity:.45');
+  const gl=txt(svg,0,0,'מה שהרחפן חושב','fill:var(--no);font-size:10px');const real=droneTop(svg);const rl=txt(svg,0,0,'איפה הוא באמת','font-size:10px');
+  let on=false,off=[0,0],P=[180,95],mode='hold',t=0;
+  const b=btn('הפעל ספופינג',b=>{on=!on;b.textContent=on?'עצור ספופינג':'הפעל ספופינג'},true);
+  btn('לחץ RTH',()=>mode='rth');btn('בטל RTH והטס ידנית',()=>mode='manual');btn('התחל מחדש',()=>{on=false;b.textContent='הפעל ספופינג';off=[0,0];P=[180,95];mode='hold'});
+  return dt=>{t+=dt;if(on&&Math.hypot(off[0],off[1])<120){off[0]+=dt*10;off[1]-=dt*22}else{off[0]*=Math.pow(.3,dt);off[1]*=Math.pow(.3,dt)}
+    let tgt=mode==='rth'?[70-off[0],150-off[1]]:mode==='manual'?[80,160]:[180-off[0],95-off[1]];
+    P=[P[0]+C(tgt[0]-P[0],-30,30)*dt*1.5,P[1]+C(tgt[1]-P[1],-30,30)*dt*1.5];const R=[C(P[0],10,310),C(P[1],32,192)];
+    const G=[R[0]+off[0],R[1]+off[1]];const Gd=[C(G[0],10,310),C(G[1],8,192)];
+    at(real,{transform:`translate(${R[0]} ${R[1]})`});at(rl,{x:R[0],y:R[1]+24});at(ghost,{transform:`translate(${Gd[0]} ${Gd[1]})`});at(gl,{x:Gd[0],y:Gd[1]-16});at(ghostLine,{x1:R[0],y1:R[1],x2:Gd[0],y2:Gd[1]});
+    const far=Math.hypot(off[0],off[1])>15;
+    st.innerHTML=`לוויינים: <span dir="ltr">17</span> (נראה תקין!) · `+(mode==='manual'?'<span class="ok">טיסה ידנית לפי העיניים, חוזר אליך</span>':mode==='rth'&&far?'<span class="bad">RTH טס למקום הלא נכון</span>':far?'<span class="bad">המפה בשלט שגויה, והרחפן "מתקן" לכיוון ההפוך</span>':'<span class="ok">מיקום אמיתי = מיקום במפה</span>')}};
+
+// 3. Above 30 m without GPS
+sims.alt=box=>{const {svg,st,btn,range}=frame(box,200);ground(svg,180);house(svg,230,180,50,20);
+  const Y=h=>180-h*2.6;el('line',{x1:0,y1:Y(30),x2:320,y2:Y(30),style:'stroke:var(--wa);stroke-dasharray:5 4'},svg);txt(svg,30,Y(30)-4,'30 מ׳','fill:var(--wa)');
+  el('line',{x1:0,y1:Y(50),x2:320,y2:Y(50),style:'stroke:var(--mute);stroke-dasharray:2 4;opacity:.6'},svg);txt(svg,62,Y(50)-4,'50 מ׳ (הגובה שלך)','fill:var(--mute)');
+  const cone=el('path',{},svg);const wa=windArrows(svg,[40]);const d=droneSide(svg);
+  let h=50,gps=false,x=150,t=0;
+  range(v=>`גובה: <b dir="ltr">${v}</b> מ׳`,0,60,50,v=>h=v);
+  const g=btn('GPS: אין',b=>{gps=!gps;b.textContent=gps?'GPS: יש':'GPS: אין'});btn('החזר למרכז',()=>x=150);
+  return dt=>{t+=dt;const vis=h>=1&&h<=30;const dr=gps||vis?0:7;x+=dr*dt+(gps||vis?(150-x)*dt*.8:0);if(x>330)x=-10;
+    const y=Y(Math.max(h,0.5))-6;at(d,{transform:`translate(${x} ${y}) rotate(${dr?6:0})`});
+    const sp=Math.max(10,(180-y)*.35);at(cone,{d:`M${x} ${y+8} L${x-sp} 180 L${x+sp} 180Z`});S(cone,`fill:${vis?'var(--go)':'var(--no)'};opacity:${vis?.28:.08}`);
+    wa.forEach(a=>at(a,{x:(t*30%360)-40}));
+    st.innerHTML=gps?'<span class="ok">יש GPS: הרחפן מחזיק מקום בכל גובה</span>':vis?'<span class="ok">אין GPS, אבל המצלמות למטה רואות את הקרקע ומייצבות</span>':h<1?'על הקרקע':'<span class="bad">אין GPS ומעל 30 מ׳: אין שום ייצוב, הרחפן נסחף עם הרוח</span>'}};
+
+// 4. Compass
+sims.cmp=box=>{const {svg,st,btn}=frame(box,200,'"טואלט בול": המצפן משקר בכמה מעלות, והרחפן מתקן לכיוון הלא נכון ונכנס לסחרור שגדל.');
+  el('rect',{x:0,y:0,width:320,height:200,style:'fill:light-dark(#dfeccf,#16261a)'},svg);
+  const car=el('g',{},svg);el('rect',{x:30,y:140,width:46,height:24,rx:6,style:'fill:var(--mute)'},car);txt(car,53,180,'רכב / גג פח','font-size:10px');
+  const field=[0,1,2,3].map(i=>el('ellipse',{cx:53,cy:152,rx:30+i*16,ry:18+i*10,style:'fill:none;stroke:var(--no);stroke-dasharray:3 4'},svg));
+  const trail=el('polyline',{style:'fill:none;stroke:var(--acc);stroke-width:1.5;opacity:.6'},svg);const tgtM=el('circle',{cx:200,cy:90,r:4,style:'fill:var(--go)'},svg);
+  const cg=el('g',{transform:'translate(280 40)'},svg);el('circle',{r:22,style:'fill:var(--card);stroke:var(--line)'},cg);txt(cg,0,-11,'N','font-size:9px');const needle=el('path',{d:'M0 -16 L4 0 L-4 0Z',style:'fill:var(--no)'},cg);el('path',{d:'M0 16 L4 0 L-4 0Z',style:'fill:var(--mute)'},cg);
+  const d=droneTop(svg);let bad=false,P=[200,90],err=0,pts=[],t=0;
+  const b=btn('המרא ליד הרכב',b=>{bad=!bad;b.textContent=bad?'המרא בשטח נקי':'המרא ליד הרכב';P=[206,93];pts=[];err=0},true);
+  return dt=>{t+=dt;err+=((bad?125:0)-err)*dt*.6;const a=err*Math.PI/180;
+    const ex=200-P[0],ey=90-P[1];const k=1.4;let vx=(ex*Math.cos(a)-ey*Math.sin(a))*k+(bad?Math.cos(t*2)*4:0),vy=(ex*Math.sin(a)+ey*Math.cos(a))*k+(bad?Math.sin(t*2)*4:0);
+    {const r=Math.hypot(ex,ey);if(r>80){const ux=-ex/r,uy=-ey/r,rad=vx*ux+vy*uy;if(rad>0){vx-=rad*ux;vy-=rad*uy}}}
+    P=[C(P[0]+vx*dt,15,305),C(P[1]+vy*dt,15,185)];pts.push(P.map(v=>v.toFixed(1)).join(','));if(pts.length>160)pts.shift();at(trail,{points:pts.join(' ')});
+    at(d,{transform:`translate(${P[0]} ${P[1]}) rotate(${Math.atan2(vy,vx)*180/Math.PI+90})`});at(needle,{transform:`rotate(${err+(bad?Math.sin(t*3)*8:0)})`});
+    field.forEach((f,i)=>S(f,`fill:none;stroke:var(--no);stroke-dasharray:3 4;opacity:${bad?.5+.4*Math.sin(t*3+i):0}`));
+    const dist=Math.round(Math.hypot(ex,ey)/2);st.innerHTML=bad?`<span class="bad">המצפן סוטה ב-<span dir="ltr">${Math.round(err)}°</span>, הרחפן מסתחרר ${dist} מ׳ מהנקודה</span>`:'<span class="ok">מצפן תקין: מרחף יציב על הנקודה</span>'}};
+
+// 5. Link loss
+sims.link=box=>{const {svg,st,btn}=frame(box,200,'אחרי יותר מ-6 שניות בלי קשר הרחפן מפעיל את פעולת החירום (בדרך כלל RTH).');
+  el('rect',{x:0,y:0,width:320,height:200,style:'fill:light-dark(#dfeccf,#16261a)'},svg);
+  el('rect',{x:150,y:70,width:60,height:60,style:'fill:light-dark(#d9cbb8,#3a3226);stroke:var(--mute)'},svg);txt(svg,180,104,'בניין');
+  pilot(svg,40,190);const H=el('circle',{cx:60,cy:170,r:8,style:'fill:none;stroke:var(--go);stroke-width:2'},svg);txt(svg,60,174,'H','fill:var(--go)');
+  const ray=el('line',{x1:44,y1:172,style:'stroke-width:2;stroke-dasharray:5 4'},svg);const scr=el('g',{transform:'translate(232 8)'},svg);el('rect',{width:80,height:48,rx:4,style:'fill:#000'},scr);const scT=el('text',{x:40,y:28,'text-anchor':'middle',style:'fill:#fff;font-size:10px'},scr);
+  const d=droneTop(svg);let gps=true,P=[110,60],tgt=[110,60],lost=0,fs=null,t=0,sc=1;
+  btn('טוס אל מאחורי הבניין',()=>{tgt=[260,110];fs=null},true);const g=btn('GPS: יש',b=>{gps=!gps;b.textContent=gps?'GPS: יש':'GPS: אין'});btn('התחל מחדש',()=>{P=[110,60];tgt=[110,60];lost=0;fs=null;sc=1});
+  const blocked=(a,b)=>{for(let i=0;i<=20;i++){const x=a[0]+(b[0]-a[0])*i/20,y=a[1]+(b[1]-a[1])*i/20;if(x>150&&x<210&&y>70&&y<130)return true}return false};
+  return dt=>{t+=dt;const bl=blocked([44,172],P);lost=bl?lost+dt:0;
+    if(!fs&&lost>6)fs=gps?'rth':'land';
+    if(fs==='rth'){tgt=[60,170]}if(fs==='land'){P[0]+=6*dt;sc=Math.max(.45,sc-dt*.06)}
+    else{P=[P[0]+C(tgt[0]-P[0],-25,25)*dt*1.2,P[1]+C(tgt[1]-P[1],-25,25)*dt*1.2]}
+    if(fs==='rth'&&Math.hypot(P[0]-60,P[1]-170)<3)fs='home';
+    at(d,{transform:`translate(${P[0]} ${P[1]}) scale(${sc})`});at(ray,{x2:P[0],y2:P[1]});S(ray,`stroke:${bl?'var(--no)':'var(--go)'};stroke-width:2;stroke-dasharray:5 4;opacity:${bl?.5:.9}`);
+    scT.textContent=bl?'❄ תמונה קפואה':'וידאו חי';
+    st.innerHTML=fs==='home'?'<span class="ok">היה GPS: חזר לבד ונחת ליד H</span>':fs==='rth'?'<span class="wa">קשר אבד: חוזר הביתה (RTH)</span>':fs==='land'?'<span class="bad">אין GPS: אין RTH. נוחת איפה שהוא, ונסחף בדרך (חצר זרה, גג, כביש)</span>':bl?`<span class="bad">אין קשר: ${Math.min(6,lost).toFixed(1)} מתוך 6 שניות</span>`:'<span class="ok">קו ראייה: קשר מלא</span>'}};
+
+// 6. Wind
+sims.wind=box=>{const {svg,st,btn,range}=frame(box,190,'הספים: התראת High wind velocity מופיעה לפי דיווחי טייסים סביב 10 מ/ש, והיצרן מצהיר על עמידות עד 12 מ/ש.');
+  ground(svg,170);pilot(svg,30,170);const part=[...Array(14)].map((_,i)=>el('line',{y1:20+i*10.5,y2:20+i*10.5,style:'stroke:var(--mute);stroke-width:1.5;opacity:.5'},svg));
+  const d=droneSide(svg);const warn=txt(svg,160,28,'High wind velocity','fill:var(--no);font-size:13px');
+  let w=6,gps=true,x=160,t=0;range(v=>`רוח: <b dir="ltr">${v}</b> מ/ש (≈<span dir="ltr">${Math.round(v*3.6)}</span> קמ״ש)`,0,15,6,v=>w=v);
+  const g=btn('GPS: יש',b=>{gps=!gps;b.textContent=gps?'GPS: יש':'GPS: אין'});btn('החזר למרכז',()=>x=160);
+  return dt=>{t+=dt;const over=w>12;const dr=!gps?w*3:over?(w-12)*6:0;x+=dr*dt;if(x>335)x=-15;if(gps&&!over)x+=(160-x)*dt;
+    at(d,{transform:`translate(${x} ${95+Math.sin(t*3)*(w/5)}) rotate(${gps?-C(w*2.6,0,35):-4})`});
+    part.forEach((p,i)=>{const L=8+w*2.5,o=((t*(20+w*18))+i*47)%(340+L)-L;at(p,{x1:o,x2:o+L})});
+    S(warn,`fill:var(--no);font-size:13px;opacity:${w>=10?(.5+.5*Math.sin(t*8)):0}`);
+    st.innerHTML=!gps?`<span class="bad">בלי GPS הרוח פשוט לוקחת את הרחפן</span>`:over?'<span class="bad">חזק מיכולת המנועים: נסחף גם עם GPS</span>':w>=10?'<span class="bad">הרחפן נוטה חזק כדי להחזיק מקום, והחזרה נגד הרוח איטית מאוד</span>':w>=6?'<span class="wa">מחזיק מקום, אבל נוטה ושורף סוללה מהר יותר</span>':'<span class="ok">רוח נוחה</span>'}};
+
+// 7. Battery / cold
+sims.bat=box=>{const {svg,st,btn,range}=frame(box,180,'המחשה בלבד: המספרים להמחשת המגמה, לא נתוני יצרן. לפי DJI: לחמם מעל 10°, עדיף 20°.');
+  el('rect',{x:40,y:20,width:250,height:130,style:'fill:var(--card);stroke:var(--line)'},svg);txt(svg,22,25,'100%','font-size:9px');txt(svg,22,150,'0%','font-size:9px');txt(svg,165,168,'דקות טיסה','font-size:10px');
+  el('line',{x1:40,y1:124,x2:290,y2:124,style:'stroke:var(--wa);stroke-dasharray:4 3'},svg);txt(svg,265,120,'התראה 20%','fill:var(--wa);font-size:9px');
+  const ref=el('polyline',{style:'fill:none;stroke:var(--go);stroke-width:2;stroke-dasharray:5 4'},svg);const cur=el('polyline',{style:'fill:none;stroke:var(--no);stroke-width:2.5'},svg);
+  const bg=el('g',{transform:'translate(248 32)'},svg);el('rect',{width:34,height:16,rx:3,style:'fill:none;stroke:var(--ink);stroke-width:1.5'},bg);const lvl=el('rect',{x:2,y:2,height:12,style:'fill:var(--go)'},bg);const pct=el('text',{x:17,y:30,'text-anchor':'middle',style:'fill:var(--ink);font-size:11px'},bg);
+  let T=5,run=0,t=0;const X=m=>40+m*250/30,Yp=p=>150-p*1.3;
+  const curve=(temp,m)=>{const f=temp>=20?1:temp>=10?.88:temp>=5?.78:temp>=0?.68:.55;const sag=Math.max(0,15-temp)*.9*Math.min(1,m*2);return C(100-sag-m*80/(27*f),0,100)};
+  const line=(temp,mx)=>{const a=[];for(let m=0;m<=mx;m+=.5)a.push(X(m).toFixed(1)+','+Yp(curve(temp,m)).toFixed(1));return a.join(' ')};
+  at(ref,{points:line(20,30)});
+  range(v=>`טמפרטורת הסוללה: <b dir="ltr">${v}°</b>`,-10,30,5,v=>{T=v;run=0});btn('המרא',()=>run=0.01,true);
+  return dt=>{t+=dt;if(run>0&&run<30)run=Math.min(30,run+dt*3);const m=run;at(cur,{points:m?line(T,m):''});
+    const p=m?curve(T,m):100;at(lvl,{width:30*p/100});S(lvl,`fill:var(--${p>40?'go':p>20?'wa':'no'})`);pct.textContent=Math.round(p)+'%';
+    let w20=30;for(let mm=0;mm<=30;mm+=.25)if(curve(T,mm)<=20){w20=mm;break}let r20=30;for(let mm=0;mm<=30;mm+=.25)if(curve(20,mm)<=20){r20=mm;break}
+    st.innerHTML=T<-10?'<span class="bad">מתחת ל-10- לא טסים</span>':`התראת סוללה אחרי כ-<b dir="ltr">${Math.round(w20)}</b> דק׳ (סוללה חמה: כ-<span dir="ltr">${Math.round(r20)}</span>) `+(T<10?'<span class="bad">· קור: קפיצה מהירה באחוזים בהמראה</span>':'<span class="ok">· סוללה חמה</span>')}};
+
+const live=[];document.querySelectorAll('.sim[data-sim]').forEach(b=>{const f=sims[b.dataset.sim];if(!f)return;let step=null;const det=b.closest('details');
+  const start=()=>{if(!step)step=f(b)};if(!det||det.open)start();if(det)det.addEventListener('toggle',()=>{if(det.open)start()});live.push({b,det,get step(){return step}})});
+let last=0;function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;const vis=!document.getElementById('jamPage').hidden;
+  if(vis)for(const s of live)if(s.step&&(!s.det||s.det.open))s.step(dt);requestAnimationFrame(loop)}requestAnimationFrame(loop);
 }
 </script>
 </body>
