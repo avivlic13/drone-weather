@@ -173,7 +173,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
     <button data-flew="other">לא טסתי – סיבה אחרת</button>
   </div>
   <div class="stat" id="stats" style="margin-top:12px"></div>
-  <details style="margin-top:8px"><summary>היומן שלי</summary><div class="scroll" id="logTable"></div>
+  <details style="margin-top:8px" open><summary id="logSum">כל ימי הטיסה</summary><div class="scroll" id="logTable"></div>
     <div class="row" style="margin-top:8px"><button id="copyLog">העתק יומן (גיבוי)</button><button id="clearLog">מחק יומן</button></div>
   </details>
 </section>
@@ -443,19 +443,28 @@ const f1=v=>v==null?'–':v.toFixed(1);
 function detail(h){return `<span class="det">${h.reasons.length?'<b>סיבה:</b> '+esc(h.reasons.join(', '))+'<br>':''}<table><tr><th>מודל</th><th>רוח 10 מ׳</th><th>רוח עד ${S.alt} מ׳</th><th>משבים</th><th>גשם</th><th></th></tr>${h.per.map(p=>`<tr><td>${p.m}</td><td>${f1(p.w10)}</td><td>${f1(p.wa)}</td><td>${f1(p.g)}</td><td>${p.p==null?'–':p.p.toFixed(1)}</td><td style="color:var(--${['go','wa','no'][p.L]})">${TAG[p.L]}</td></tr>`).join('')}</table></span>`}
 
 /* ---------- log ---------- */
+const PASTPLACES={'2026-12-10':'הזורעים, נטור, קצרין, כפר הנשיא, ראש פינה, בר יוחאי'};
 function renderLog(){
   const scored=log.filter(e=>e.flew!=='other'&&e.L!=null);
   const ok=scored.filter(e=>(e.flew==='yes'&&e.L<2)||(e.flew==='wx'&&e.L>=1)).length;
   const opt=scored.filter(e=>e.flew==='wx'&&e.L===0).length,pes=scored.filter(e=>e.flew==='yes'&&e.L===2).length;
   $('stats').innerHTML=`<div><b>${scored.length?Math.round(ok/scored.length*100)+'%':'–'}</b><span class="mute">התחזית צדקה (${ok}/${scored.length})</span></div><div><b>${opt}</b><span class="mute">אמרה טוב ולא טסת</span></div><div><b>${pes}</b><span class="mute">אמרה לא לטוס וטסת</span></div>`;
-  const F={yes:'טסתי',wx:'לא – מזג אוויר',other:'לא – אחר'};
-  $('logTable').innerHTML=log.length?`<table class="log"><tr><th>מתי</th><th>איפה</th><th>בפועל</th><th>תחזית</th></tr>${log.slice().reverse().map(e=>`<tr><td>${esc(dmy(e.t.slice(0,10)))} ${esc(e.t.slice(11,16))}</td><td>${esc(e.place)}</td><td>${F[e.flew]||''}</td><td>${e.L==null?'–':TAG[e.L]}${e.wa!=null?' · '+f1(e.wa)+'/'+f1(e.g):''}</td></tr>`).join('')}</table>`:'<p class="mute">עוד אין דיווחים.</p>';
+  const F={yes:'טסתי',wx:'לא – מזג אוויר',other:'לא – אחר'};const RANK={yes:3,wx:2,other:1};
+  let calDays=[];try{calDays=CAL}catch(e){}
+  const D={};for(const r of calDays)if(r.d)D[r.d]={d:r.d,flew:r.flew,places:PASTPLACES[r.d]?[PASTPLACES[r.d]]:[],ev:[]};
+  for(const e of log){const d=e.t.slice(0,10);const x=D[d]||(D[d]={d,flew:e.flew,places:[],ev:[]});if((RANK[e.flew]||0)>(RANK[x.flew]||0))x.flew=e.flew;if(e.place&&!x.places.includes(e.place))x.places.push(e.place);x.ev.push(e)}
+  const rows=Object.values(D).sort((a,b)=>a.d<b.d?1:-1);const flown=rows.filter(r=>r.flew==='yes');const mon=nowLocal().slice(0,7);
+  $('stats').innerHTML+=`<div><b>${flown.length}</b><span class="mute">ימי טיסה מתועדים</span></div><div><b>${flown.filter(r=>r.d.startsWith(mon)).length}</b><span class="mute">ימי טיסה החודש</span></div><div><b>${rows.filter(r=>r.flew==='wx').length}</b><span class="mute">ימים שבוטלו בגלל מזג אוויר</span></div>`;
+  $('logSum').textContent='כל ימי הטיסה ('+rows.length+')';
+  $('logTable').innerHTML=rows.length?`<table class="log"><tr><th>יום</th><th>איפה</th><th>בפועל</th><th>תחזית · רוח/משבים</th></tr>${rows.map(r=>{const ev=r.ev.filter(e=>e.L!=null);const L=ev.length?Math.max(...ev.map(e=>e.L)):null;const g=ev.filter(e=>e.g!=null).map(e=>e.g);const w=ev.filter(e=>e.wa!=null).map(e=>e.wa);
+    return `<tr><td>${dayName(r.d)} ${esc(dmy(r.d))}${r.ev.length?' · <span dir="ltr">'+r.ev.map(e=>esc(e.t.slice(11,16))).join(', ')+'</span>':''}</td><td>${esc(r.places.join(', '))||'<span class="mute">אזור העבודה</span>'}</td><td>${F[r.flew]||''}</td><td>${L==null?'<span class="mute">לא נרשמה תחזית</span>':TAG[L]+(w.length?' · '+f1(Math.max(...w))+'/'+f1(Math.max(...g)):'')}</td></tr>`}).join('')}</table>`:'<p class="mute">עוד אין דיווחים.</p>';
 }
 function addLog(flew){
   if(!cur){toast('בחר קודם מיקום');return}
   const now=nowLocal();let h=null;if(data){const {hours}=build(data.raw);h=hours.find(x=>x.t.slice(0,13)===now.slice(0,13))}
   log.push({t:now,place:cur.name,lat:cur.lat,lon:cur.lon,flew,L:h?h.L:null,wa:h?h.wa:null,g:h?h.g:null,p:h?h.p:null});
-  store.set('log',log);renderLog();toast('נשמר. תודה!');
+  store.set('log',log);try{if(flew!=='other'){const d=now.slice(0,10);const r=CAL.find(x=>x.d===d);if(!r)CAL.push({d,flew});else if(flew==='yes')r.flew='yes';CAL.sort((a,b)=>a.d<b.d?-1:1);store.set('cal4',CAL);renderCal()}}catch(e){}
+  renderLog();toast('נשמר. תודה!');
 }
 
 /* ---------- geocode ---------- */
