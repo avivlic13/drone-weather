@@ -785,7 +785,7 @@ const txt=(svg,x,y,s,st)=>{const t=el('text',{x,y,'text-anchor':'middle',style:'
 const sims={};
 
 // 1. Jamming
-sims.jam=box=>{const {svg,st,btn,hold}=frame(box,190);ground(svg,170);
+sims.jam=box=>{const {svg,st,btn}=frame(box,190,'לחץ "הפעל שיבוש", ואז "תקן ידנית נגד הרוח": כך נראית טיסה בלי GPS. הרחפן נשאר במקום רק כל עוד אתה מתקן בסטיקים.');ground(svg,170);
   el('path',{d:'M215 171 Q265 118 322 171Z',style:'fill:light-dark(#b9d3a4,#223a24)'},svg);
   el('line',{x1:272,y1:140,x2:272,y2:104,style:'stroke:var(--mute);stroke-width:3'},svg);el('circle',{cx:272,cy:102,r:4,style:'fill:var(--no)'},svg);txt(svg,272,160,'משבש','font-size:10px');
   const waves=[0,1,2].map(()=>el('circle',{cx:272,cy:102,r:0,style:'fill:none;stroke:var(--no);stroke-width:2'},svg));
@@ -794,15 +794,15 @@ sims.jam=box=>{const {svg,st,btn,hold}=frame(box,190);ground(svg,170);
   const mark=el('line',{x1:120,y1:72,x2:120,y2:108,style:'stroke:var(--go);stroke-dasharray:3 3'},svg);
   let jam=false,n=14,x=120,v=0,push=false,t=0;
   const b=btn('הפעל שיבוש',b=>{jam=!jam;b.textContent=jam?'כבה שיבוש':'הפעל שיבוש'},true);
-  hold('החזק סטיק נגד הרוח',v=>push=v);btn('התחל מחדש',()=>{jam=false;b.textContent='הפעל שיבוש';n=14;x=120;v=0});
+  const m=btn('🕹 תקן ידנית נגד הרוח',m=>{push=!push;m.textContent=push?'🕹 עזוב את הסטיקים':'🕹 תקן ידנית נגד הרוח'});btn('התחל מחדש',()=>{jam=false;push=false;b.textContent='הפעל שיבוש';m.textContent='🕹 תקן ידנית נגד הרוח';n=14;x=120;v=0});
   return dt=>{t+=dt;n=C(n+(jam?-9:6)*dt,0,14);const atti=n<4;
-    const tv=atti?(push?-14:9):(push?-14:0);v+=(tv-v)*Math.min(1,dt*(atti?1.2:4));x=C(x+v*dt,40,318);
+    const tv=atti?(push?C((120-x)*.9,-14,14)+Math.sin(t*1.7)*4:9):0;v+=(tv-v)*Math.min(1,dt*(atti?1.2:4));x=C(x+v*dt,40,318);
     const y=90+Math.sin(t*(atti?3:2))*(atti?3:1.2);at(d,{transform:`translate(${x} ${y}) rotate(${C(v*.6,-12,12)})`});
     lines.forEach((l,i)=>{at(l,{x2:x,y2:y-6,'stroke-dashoffset':-t*20});S(l,`stroke:${jam?'var(--mute)':'var(--go)'};stroke-width:1.5;stroke-dasharray:4 4;opacity:${C(n/14,0.08,1)}`)});
     waves.forEach((w,i)=>{const r=jam?(t*45+i*45)%135:0;at(w,{r});S(w,`fill:none;stroke:var(--no);stroke-width:2;opacity:${jam?1-r/135:0}`)});
     wa.forEach((a,i)=>at(a,{x:((t*30+i*120)%360)-40}));
     const off=Math.round((x-120)/2);
-    st.innerHTML=`לוויינים: <span dir="ltr">${Math.round(n)}</span> · `+(atti?`<span class="bad">ATTI: לא מחזיק מקום, נסחף ${Math.abs(off)} מ׳</span>`:`<span class="ok">GPS: מחזיק מקום</span>`)+(x>=318?' · <span class="bad">יצא מטווח הראייה!</span>':'')}};
+    st.innerHTML=`לוויינים: <span dir="ltr">${Math.round(n)}</span> · `+(atti&&push?`<span class="wa">ATTI: אתה מתקן ידנית כל הזמן (${Math.abs(off)} מ׳ מהנקודה). רגע שעוזבים, הוא נסחף</span>`:atti?`<span class="bad">ATTI: לא מחזיק מקום, נסחף ${Math.abs(off)} מ׳</span>`:`<span class="ok">GPS: מחזיק מקום</span>`)+(x>=318?' · <span class="bad">יצא מטווח הראייה!</span>':'')}};
 
 // 2. Spoofing
 sims.spoof=box=>{const {svg,st,btn}=frame(box,200,'בספופינג הרחפן "בטוח" שהוא במקום אחר, ומתקן את עצמו לכיוון ההפוך מהשקר.');
