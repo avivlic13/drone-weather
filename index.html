@@ -443,9 +443,10 @@ const f1=v=>v==null?'–':v.toFixed(1);
 function detail(h){return `<span class="det">${h.reasons.length?'<b>סיבה:</b> '+esc(h.reasons.join(', '))+'<br>':''}<table><tr><th>מודל</th><th>רוח 10 מ׳</th><th>רוח עד ${S.alt} מ׳</th><th>משבים</th><th>גשם</th><th></th></tr>${h.per.map(p=>`<tr><td>${p.m}</td><td>${f1(p.w10)}</td><td>${f1(p.wa)}</td><td>${f1(p.g)}</td><td>${p.p==null?'–':p.p.toFixed(1)}</td><td style="color:var(--${['go','wa','no'][p.L]})">${TAG[p.L]}</td></tr>`).join('')}</table></span>`}
 
 /* ---------- log ---------- */
+const STATS_FROM='2026-12-10'; // history and stats start here (Aviv's choice)
 const PASTPLACES={'2026-12-10':'הזורעים, נטור, קצרין, כפר הנשיא, ראש פינה, בר יוחאי'};
 function renderLog(){
-  const scored=log.filter(e=>e.flew!=='other'&&e.L!=null);
+  const scored=log.filter(e=>e.flew!=='other'&&e.L!=null&&e.t.slice(0,10)>=STATS_FROM);
   const ok=scored.filter(e=>(e.flew==='yes'&&e.L<2)||(e.flew==='wx'&&e.L>=1)).length;
   const opt=scored.filter(e=>e.flew==='wx'&&e.L===0).length,pes=scored.filter(e=>e.flew==='yes'&&e.L===2).length;
   $('stats').innerHTML=`<div><b>${scored.length?Math.round(ok/scored.length*100)+'%':'–'}</b><span class="mute">התחזית צדקה (${ok}/${scored.length})</span></div><div><b>${opt}</b><span class="mute">אמרה טוב ולא טסת</span></div><div><b>${pes}</b><span class="mute">אמרה לא לטוס וטסת</span></div>`;
@@ -453,7 +454,7 @@ function renderLog(){
   let calDays=[];try{calDays=CAL}catch(e){}
   const D={};for(const r of calDays)if(r.d)D[r.d]={d:r.d,flew:r.flew,places:PASTPLACES[r.d]?[PASTPLACES[r.d]]:[],ev:[]};
   for(const e of log){const d=e.t.slice(0,10);const x=D[d]||(D[d]={d,flew:e.flew,places:[],ev:[]});if((RANK[e.flew]||0)>(RANK[x.flew]||0))x.flew=e.flew;if(e.place&&!x.places.includes(e.place))x.places.push(e.place);x.ev.push(e)}
-  const rows=Object.values(D).sort((a,b)=>a.d<b.d?1:-1);const flown=rows.filter(r=>r.flew==='yes');const mon=nowLocal().slice(0,7);
+  const rows=Object.values(D).filter(r=>r.d>=STATS_FROM).sort((a,b)=>a.d<b.d?1:-1);const flown=rows.filter(r=>r.flew==='yes');const mon=nowLocal().slice(0,7);
   $('stats').innerHTML+=`<div><b>${flown.length}</b><span class="mute">ימי טיסה מתועדים</span></div><div><b>${flown.filter(r=>r.d.startsWith(mon)).length}</b><span class="mute">ימי טיסה החודש</span></div><div><b>${rows.filter(r=>r.flew==='wx').length}</b><span class="mute">ימים שבוטלו בגלל מזג אוויר</span></div>`;
   $('logSum').textContent='כל ימי הטיסה ('+rows.length+')';
   $('logTable').innerHTML=rows.length?`<table class="log"><tr><th>יום</th><th>איפה</th><th>בפועל</th><th>תחזית · רוח/משבים</th></tr>${rows.map(r=>{const ev=r.ev.filter(e=>e.L!=null);const L=ev.length?Math.max(...ev.map(e=>e.L)):null;const g=ev.filter(e=>e.g!=null).map(e=>e.g);const w=ev.filter(e=>e.wa!=null).map(e=>e.wa);
