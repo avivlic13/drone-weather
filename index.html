@@ -213,7 +213,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 </section>
 
 <section class="card mute" id="srcCard">
-  <b>מקור הנתונים:</b> Open-Meteo, שלושה מודלים עצמאיים: ECMWF (אירופה), ICON (גרמניה), GFS (ארה״ב). הפסיקה בכל שעה היא לפי רוב המודלים, ומסומן "חלוקים" כשהם לא מסכימים. הרוח נבדקת לכל טווח הגבהים מהקרקע ועד גובה הטיסה (50 מ׳), והפסיקה לפי הגובה הסוער ביותר בטווח. החישוב מבוסס על התחזית ל-10 ול-80 מטר.
+  <b>מקור הנתונים:</b> Open-Meteo, שמונה מודלים: ECMWF ו-ECMWF AI (אירופה), ICON (גרמניה), GFS (ארה״ב), Météo-France, UK Met Office, GEM (קנדה) ו-JMA (יפן). הפסיקה בכל שעה היא לפי החציון של המודלים (לא לפי המחמיר ביותר), ומסומן "חלוקים" כששליש מהמודלים או יותר חושבים אחרת. הרוח נבדקת לכל טווח הגבהים מהקרקע ועד גובה הטיסה (50 מ׳), והפסיקה לפי הגובה הסוער ביותר בטווח. החישוב מבוסס על התחזית ל-10 ול-80 מטר.
   <div id="srcMeta" style="margin-top:6px"></div>
 </section>
 </main>
@@ -359,7 +359,11 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const MODELS=[{id:'ecmwf_ifs025',name:'ECMWF'},{id:'icon_seamless',name:'ICON'},{id:'gfs_seamless',name:'GFS'}];
+const MODELS=[{id:'ecmwf_ifs025',name:'ECMWF'},{id:'ecmwf_aifs025_single',name:'ECMWF AI'},{id:'icon_seamless',name:'ICON'},{id:'gfs_seamless',name:'GFS'},{id:'meteofrance_seamless',name:'צרפת'},{id:'ukmo_seamless',name:'בריטניה'},{id:'gem_seamless',name:'קנדה'},{id:'jma_seamless',name:'יפן'}];
+const CORE='models=ecmwf_ifs025,icon_seamless,gfs_seamless';
+async function omFetch(u){ // all models; if the server refuses the list, fall back to the 3 core models
+  const all='models='+MODELS.map(m=>m.id).join(',');let r=await fetch(u);
+  if(!r.ok&&r.status===400&&u.includes(all))r=await fetch(u.replace(all,CORE));return r}
 const HV=['temperature_2m','precipitation','precipitation_probability','wind_speed_10m','wind_speed_80m','wind_gusts_10m','wind_direction_10m','visibility'];
 const DEF={alt:50,windW:5.5,windN:7.5,gustW:7,gustN:9,rainW:0.1,rainN:0.3,probW:30,probN:60,visW:5,visN:2,tMin:0,tMax:40,sunA:30,sunB:40,friEnd:13};
 const SET_LABEL={alt:'גובה טיסה טיפוסי (מ׳)',windW:'רוח בגובה – זהירות מ- (מ/ש)',windN:'רוח בגובה – לא לטוס מ- (מ/ש)',gustW:'משבים – זהירות מ- (מ/ש)',gustN:'משבים – לא לטוס מ- (מ/ש)',rainW:'גשם – זהירות מ- (מ״מ/שעה)',rainN:'גשם – לא לטוס מ- (מ״מ/שעה)',probW:'סיכוי גשם – זהירות מ- (%)',probN:'סיכוי גשם – לא לטוס מ- (%)',visW:'ראות – זהירות מתחת ל- (ק״מ)',visN:'ראות – לא לטוס מתחת ל- (ק״מ)',tMin:'טמפ׳ מינימום (°C)',tMax:'טמפ׳ מקסימום (°C)',sunA:'מתחיל לעבוד דקות אחרי הזריחה',sunB:'מסיים דקות לפני השקיעה',friEnd:'יום שישי – סיום עבודה בשעה'};
@@ -406,10 +410,11 @@ function build(raw){
     if(!per.length)return;
     const Ls=per.map(p=>p.L).sort((a,b)=>a-b);
     const L=Ls.length%2?Ls[(Ls.length-1)/2]:Ls[Ls.length/2]; // median, ties go to the worse
+    const off=per.filter(p=>p.L!==L).length,dis=off/per.length>=0.34?Ls[Ls.length-1]-Ls[0]:0; // flag only when a third or more of the models disagree
     const d=t.slice(0,10),s=sun[d];const mn=x=>+x.slice(11,13)*60+ +x.slice(14,16);const st=mn(t);const wd=new Date(d+'T12:00:00Z').getUTCDay();const day=wd!==6&&(s?(st>=mn(s[0])+S.sunA-30&&st+60<=mn(s[1])-S.sunB+30):true)&&(wd!==5||st+60<=S.friEnd*60);
     const med=k=>{const a=per.map(p=>p[k]).filter(v=>v!=null).sort((a,b)=>a-b);return a.length?a[Math.floor(a.length/2)]:null};
     const reasons=[...new Set(per.filter(p=>p.L===L).flatMap(p=>p.r))];
-    out.push({t,d,hh:t.slice(11,13),L,dis:Ls[Ls.length-1]-Ls[0],per,day,wa:med('wa'),g:med('g'),p:med('p'),pp:med('pp'),vis:med('vis'),reasons})});
+    out.push({t,d,hh:t.slice(11,13),L,dis,per,day,wa:med('wa'),g:med('g'),p:med('p'),pp:med('pp'),vis:med('vis'),reasons})});
   return {hours:out,sun};
 }
 const TAG=['טוב לטוס','זהירות','לא לטוס'];const CLS=['g','w','n'];
@@ -422,7 +427,7 @@ async function load(force){
   if(cached){data=cached;render()}
   $('nowSub').textContent='טוען תחזית…';
   const u='https://api.open-meteo.com/v1/forecast?latitude='+cur.lat+'&longitude='+cur.lon+'&hourly='+HV.join(',')+'&daily=sunrise,sunset&models='+MODELS.map(m=>m.id).join(',')+'&timezone=Asia%2FJerusalem&forecast_days=7&wind_speed_unit=ms';
-  try{const r=await fetch(u);if(!r.ok)throw new Error(r.status);const raw=await r.json();
+  try{const r=await omFetch(u);if(!r.ok)throw new Error(r.status);const raw=await r.json();
     data={raw,at:Date.now()};try{for(const k of Object.keys(localStorage))if(k.startsWith('mt_fc_')&&k!=='mt_'+key){const v=JSON.parse(localStorage.getItem(k));if(!v||Date.now()-v.at>12*3600e3)localStorage.removeItem(k)}}catch(e){}store.set(key,data);render();loadMeta()}
   catch(e){$('nowSub').innerHTML='<span class="err">לא הצלחתי למשוך תחזית'+(cached?' – מוצגת התחזית האחרונה שנשמרה':'')+'. בדוק קליטה ונסה שוב.</span>'}
 }
@@ -491,7 +496,7 @@ async function fillMissing(){ // backfill the forecast for reports saved without
   if(filling)return;filling=true;let changed=false;
   try{for(const e of log){if(e.L!=null||e.lat==null||e.tried>=3)continue;const d=e.t.slice(0,10);
     const base=d>=nowLocal().slice(0,10)?'https://api.open-meteo.com/v1/forecast?forecast_days=2&':'https://historical-forecast-api.open-meteo.com/v1/forecast?start_date='+d+'&end_date='+d+'&';
-    try{const r=await fetch(base+'latitude='+e.lat+'&longitude='+e.lon+'&hourly='+HV.join(',')+'&daily=sunrise,sunset&models='+MODELS.map(m=>m.id).join(',')+'&timezone=Asia%2FJerusalem&wind_speed_unit=ms');if(!r.ok)throw 0;
+    try{const r=await omFetch(base+'latitude='+e.lat+'&longitude='+e.lon+'&hourly='+HV.join(',')+'&daily=sunrise,sunset&models='+MODELS.map(m=>m.id).join(',')+'&timezone=Asia%2FJerusalem&wind_speed_unit=ms');if(!r.ok)throw 0;
       const h=build(await r.json()).hours.find(x=>x.t.slice(0,13)===e.t.slice(0,13));if(h){Object.assign(e,{L:h.L,wa:h.wa,g:h.g,p:h.p,late:true});changed=true}else e.tried=(e.tried||0)+1}
     catch(err){e.tried=(e.tried||0)+1}}}finally{filling=false}
   store.set('log',log);if(changed)renderLog();
@@ -596,9 +601,9 @@ async function loadMap(){
   if(!map)return;const G=gridPts(),pts=G.pts;const key=pts.map(p=>p.join(',')).join(';');if(key===mKey&&mData)return drawMap();
   $('mapStat').textContent='טוען…';
   const u='https://api.open-meteo.com/v1/forecast?latitude='+pts.map(p=>p[0]).join(',')+'&longitude='+pts.map(p=>p[1]).join(',')+'&hourly='+HV.join(',')+'&daily=sunrise,sunset&models='+MODELS.map(m=>m.id).join(',')+'&timezone=Asia%2FJerusalem&forecast_days=7&wind_speed_unit=ms';
-  try{const r=await fetch(u);if(!r.ok)throw 0;let j=await r.json();if(!Array.isArray(j))j=[j];mData={pts,n:G.n,m:G.m,j};mKey=key;wf.cur=null;
+  try{const r=await omFetch(u);if(!r.ok)throw 0;let j=await r.json();if(!Array.isArray(j))j=[j];mData={pts,n:G.n,m:G.m,j};mKey=key;wf.cur=null;
     const t=j[0].hourly.time;$('mapSlider').max=t.length-1;if(!mIdx){const nh=nowLocal().slice(0,13);mIdx=Math.max(0,t.findIndex(x=>x.slice(0,13)===nh))}$('mapSlider').value=mIdx;
-    $('mapStat').textContent='3 מודלים, אותה פסיקה כמו בתחזית';if(mPending){const [d,h]=mPending;mPending=null;mapToDay(d,h)}else drawMap()}
+    $('mapStat').textContent=MODELS.length+' מודלים, אותה פסיקה כמו בתחזית';if(mPending){const [d,h]=mPending;mPending=null;mapToDay(d,h)}else drawMap()}
   catch(e){$('mapStat').textContent='לא הצלחתי לטעון רוחות למפה'}
 }
 /* ---- Ventusky-style layer: gust colour field + flowing wind lines ---- */
@@ -744,7 +749,7 @@ async function planDay(){
     let g=GEO[q];if(!g){g=await geocode(q);await sleep(1000)}if((!g||!g.length)&&q.includes(',')){const town=q.split(/[,،]/).pop().trim();g=await geocode(town);await sleep(1000)}if((!g||!g.length)&&/\d/.test(q)){g=await geocode(q.replace(/[-–]?\s*מגרש\s*\d+|\d+/g,' ').replace(/\s+/g,' ').trim());await sleep(1000)}if(!g||!g.length){out.innerHTML=`<p class="err">לא מצאתי: ${esc(q)}. נסה לכתוב גם את היישוב.</p>`;return}GEO[q]=g;stops.push({...g[0],q,stay:st})}
   out.innerHTML='<p class="mute">מושך תחזית וזמני נסיעה…</p>';
   const u='https://api.open-meteo.com/v1/forecast?latitude='+stops.map(p=>p.lat).join(',')+'&longitude='+stops.map(p=>p.lon).join(',')+'&hourly='+HV.join(',')+'&daily=sunrise,sunset&models='+MODELS.map(m=>m.id).join(',')+'&timezone=Asia%2FJerusalem&forecast_days=7&wind_speed_unit=ms';
-  let raws;try{raws=await (await fetch(u)).json();if(!Array.isArray(raws))raws=[raws]}catch(e){out.innerHTML='<p class="err">לא הצלחתי למשוך תחזית.</p>';return}
+  let raws;try{raws=await (await omFetch(u)).json();if(!Array.isArray(raws))raws=[raws]}catch(e){out.innerHTML='<p class="err">לא הצלחתי למשוך תחזית.</p>';return}
   const fc=raws.map(r=>build(r));let FROM=HOMEPT;const nq=$('planNow').value.trim();
   if(nq==='המיקום שלי'&&window._gpsFrom)FROM=window._gpsFrom;else if(nq){let g=GEO[nq];if(!g){g=await geocode(nq);GEO[nq]=g}if(!g||!g.length){out.innerHTML=`<p class="err">לא מצאתי: ${esc(nq)}.</p>`;return}FROM={...g[0],name:nq}}
   const fq=$('planFirst').value;const first=fq?stops.findIndex(p=>p.q===fq)+1:0;
