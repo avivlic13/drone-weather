@@ -450,13 +450,13 @@ function render(){
   const nxt=fut.find(h=>h.day&&h.L===0);
   const wins=[];for(const d of days.slice(0,3)){const dh=fut.filter(h=>h.d===d&&h.day);let s=null;
     dh.forEach((h,i)=>{const ok=h.L<2;if(ok&&!s)s={a:h,b:h,w:h.L,dis:h.dis};else if(ok){s.b=h;s.w=Math.max(s.w,h.L);s.dis=Math.max(s.dis,h.dis)}if((!ok||i===dh.length-1)&&s){wins.push({d,...s});s=null}})}
-  $('windows').innerHTML=(nxt?'':'<div class="w2">אין שעה "טובה לטוס" מלאה ב-7 הימים הקרובים לפי הספים שלך.</div>')+
+  $('windows').innerHTML=(nxt||wins.length?'':'<div class="w2">אין שעה "טובה לטוס" מלאה ב-7 הימים הקרובים לפי הספים שלך.</div>')+
     wins.map(w=>`<div class="${w.w?'w2':''}"><b>${w.d===now.slice(0,10)?'היום':dayName(w.d)+' '+dmy(w.d)}</b> <span dir="ltr">${w.a.hh}:00–${pad(+w.b.hh+1)}:00</span> · ${w.w?'אפשרי בזהירות':'טוב לטוס'}${w.dis>=1?' <span class="dis">המודלים חלוקים</span>':''}</div>`).join('')+
     (wins.length?'':'<div class="w2">אין חלון טיסה בשעות האור בשלושת הימים הקרובים.</div>');
   // days
   $('forecast').hidden=false;
   $('days').innerHTML=days.map(d=>{const dh=hours.filter(h=>h.d===d&&h.day);const c=[0,1,2].map(l=>dh.filter(h=>h.L===l).length);
-    return `<button class="day${d===selDay?' on':''}" data-d="${d}"><b>${d===now.slice(0,10)?'היום':dayName(d)}</b><small>${dmy(d)} · ${dayName(d)==='שבת'?'אין עבודה':c[0]+' שע׳ טובות'}</small><span class="bar">${dh.map(h=>`<i class="${CLS[h.L]}"></i>`).join('')}</span></button>`}).join('');
+    return `<button class="day${d===selDay?' on':''}" data-d="${d}"><b>${d===now.slice(0,10)?'היום':dayName(d)}</b><small>${dmy(d)} · ${dayName(d)==='שבת'?'אין עבודה':(c[0]+c[1])+' שע׳ טיסה'}</small><span class="bar">${dh.map(h=>`<i class="${CLS[h.L]}"></i>`).join('')}</span></button>`}).join('');
   const list=hours.filter(h=>h.d===selDay&&h.day&&(h.d!==now.slice(0,10)||h.t.slice(0,13)>=nowH));const sd=build(data.raw).sun[selDay];
   $('sunLine').innerHTML=(sd?'זריחה <span dir="ltr">'+esc(sd[0].slice(11,16))+'</span> · שקיעה <span dir="ltr">'+esc(sd[1].slice(11,16))+'</span> · ':'')+'מוצגות שעות העבודה שלך בלבד: בלי שבת, ויום שישי עד '+S.friEnd+':00 (אפשר לשנות בהגדרות). לחץ על שעה כדי לראות מה כל מודל צופה.';
   $('hours').innerHTML=list.map(h=>`<button class="hr L${h.L}${h.day?'':' dark'}" data-t="${h.t}">
@@ -470,7 +470,7 @@ function detail(h){return `<span class="det">${h.reasons.length?'<b>סיבה:</b
 
 /* ---------- log ---------- */
 const STATS_FROM='2026-12-10'; // history and stats start here (Aviv's choice)
-const PASTPLACES={'2026-12-10':'הזורעים, נטור, קצרין, כפר הנשיא, ראש פינה, בר יוחאי'};
+const PASTPLACES={'2026-12-10':'הזורעים, נטור, קצרין, כפר הנשיא, ראש פינה, בר יוחאי','2026-12-22':'מסד, אמירים'};
 function renderLog(){
   const scored=log.filter(e=>e.flew!=='other'&&e.L!=null&&e.t.slice(0,10)>=STATS_FROM);
   const ok=scored.filter(e=>(e.flew==='yes'&&e.L<2)||(e.flew==='wx'&&e.L>=1)).length;
@@ -519,7 +519,7 @@ function choose(p){cur=p;store.set('cur',cur);if(!places.some(x=>x.lat===p.lat&&
 /* ---------- calibration ---------- */
 function parseDate(s){const m=s.match(/(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?/);if(!m)return null;let y=m[3]?+m[3]:+nowLocal().slice(0,4);if(y<100)y+=2000;return `${y}-${pad(+m[2])}-${pad(+m[1])}`}
 const AREA=[[32.79,35.53],[32.99,35.69],[32.97,35.54],[33.21,35.57],[33.17,35.61],[32.85,35.78],[33.10,35.79]]; // Tiberias, Katzrin, Rosh Pina, Kiryat Shmona, Hula, south Golan, Ein Zivan
-const PAST=['2026-08-20','2026-08-24','2026-08-26','2026-09-02','2026-09-03','2026-09-08','2026-09-22','2026-09-24','2026-09-30','2026-10-04','2026-10-05','2026-10-13','2026-10-20','2026-10-29','2026-11-05','2026-11-19','2026-11-20','2026-11-26','2026-12-01','2026-12-10'];
+const PAST=['2026-08-20','2026-08-24','2026-08-26','2026-09-02','2026-09-03','2026-09-08','2026-09-22','2026-09-24','2026-09-30','2026-10-04','2026-10-05','2026-10-13','2026-10-20','2026-10-29','2026-11-05','2026-11-19','2026-11-20','2026-11-26','2026-12-01','2026-12-10','2026-12-22'];
 let CAL=store.get('cal4',PAST.map(d=>({d,flew:'yes'})));
 for(const d of PAST)if(!CAL.some(r=>r.d===d)){CAL.push({d,flew:'yes'})}CAL.sort((a,b)=>a.d<b.d?-1:1);store.set('cal4',CAL); // merge newly added past days into the phone's saved list
 function renderCal(){
