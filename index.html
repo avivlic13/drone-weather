@@ -79,6 +79,11 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 #map{position:absolute;inset:0}
 .warr{display:flex;flex-direction:column;align-items:center;font:700 12px/1 Heebo,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff;color:#0b1d2e}
 .warr svg{filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.mapbox canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:350}
+.glab{font:700 12px/1 Heebo,sans-serif;color:#0b1d2e;background:rgba(255,255,255,.82);border-radius:9px;padding:3px 6px;border:2px solid;white-space:nowrap;text-align:center}
+.gbar{height:10px;border-radius:5px;background:linear-gradient(to right,#3b5bd6 0%,#29b3d9 16.7%,#35c26a 33.3%,#e9d43b 50%,#f08a24 66.7%,#d8322d 83.3%,#9b2b8f 100%);direction:ltr}
+.gnum{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);direction:ltr}
+.mpop{direction:rtl;text-align:right;font:14px/1.5 Heebo,sans-serif;min-width:170px}.mpop b{font-size:15px}.mpop button{margin-top:6px;width:100%;min-height:40px}
 .slider{width:100%;accent-color:var(--acc);min-height:44px}
 .mapctl{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
 .legend{display:flex;gap:10px;font-size:13px;color:var(--mute);flex-wrap:wrap}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:4px}
@@ -166,11 +171,14 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 
 <section class="card" id="mapCard">
   <h2 id="mapTitle">מפת רוחות</h2>
-  <p class="mute" style="margin-top:0">החצים מראים לאן נושבת הרוח, והמספר הוא המשבים במ/ש. הצבע לפי הספים שלך ולפי שלושת המודלים, בדיוק כמו בתחזית. כל חץ הוא נקודת מדידה ברשת, לא היישוב שלידו. כדי לקבל את התחזית המדויקת לנקודה, לחץ עליה במפה.</p>
-  <div class="mapbox"><div id="map"></div></div>
+  <p class="mute" id="mapDesc" style="margin-top:0">הצבע הוא עוצמת המשבים בגובה הטיסה שלך, והקווים הזורמים מראים לאן נושבת הרוח. המספרים הם המשבים במ/ש, והמסגרת שלהם בצבע הפסיקה (ירוק, כתום, אדום). לחץ בכל מקום במפה כדי לראות את הערכים שם.</p>
+  <div class="mapbox"><div id="map"></div><canvas id="wField" aria-hidden="true"></canvas><canvas id="wPart" aria-hidden="true"></canvas></div>
   <div class="mapctl"><b id="mapTime"></b><span class="mute" id="mapStat"></span></div>
   <input type="range" class="slider" id="mapSlider" min="0" max="167" value="0" aria-label="שעה במפה">
-  <div class="row"><button id="mapMode" class="pri">הצג גשם</button><button id="mapHome">אזור העבודה שלי</button><button id="mapPrev" aria-label="שעה קודמת">→ שעה</button><button id="mapNow">עכשיו</button><button id="mapNext" aria-label="שעה הבאה">שעה ←</button></div>
+  <div class="row"><button id="mapPrev" aria-label="שעה קודמת">→ שעה</button><button id="mapNow">עכשיו</button><button id="mapNext" aria-label="שעה הבאה">שעה ←</button></div>
+  <div class="row"><button id="mapPlay" class="pri" aria-label="הפעל מעבר שעות">▶ הפעל</button><button id="mapMode">הצג גשם</button></div>
+  <div class="row"><button id="mapHome">אזור העבודה שלי</button><button id="mapFlow" aria-pressed="true">זרימה: פועלת</button></div>
+  <div id="gLeg"><div class="gbar"></div><div class="gnum"><span>0</span><span>3</span><span>5</span><span>7</span><span>9</span><span>11</span><span>14+</span></div><div class="mute" style="font-size:12px">משבים במ/ש בגובה <span id="legAlt2"></span> מ׳</div></div>
   <div class="legend"><span><i class="g"></i>טוב לטוס</span><span><i class="w"></i>זהירות</span><span><i class="n"></i>לא לטוס</span><span id="legAlt"></span></div>
 </section>
 
@@ -574,41 +582,113 @@ function initMap(){
   map=L.map('map',{zoomControl:true,attributionControl:true}).fitBounds(HOME);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenStreetMap'}).addTo(map);
   mLayer=L.layerGroup().addTo(map);
-  map.on('moveend',()=>{clearTimeout(mTimer);mTimer=setTimeout(loadMap,400)});
-  map.on('click',e=>{const p={name:'נקודה במפה '+e.latlng.lat.toFixed(3)+', '+e.latlng.lng.toFixed(3),lat:+e.latlng.lat.toFixed(4),lon:+e.latlng.lng.toFixed(4)};choose(p);toast('נבחר מיקום מהמפה')});
+  map.on('moveend',()=>{clearTimeout(mTimer);mTimer=setTimeout(loadMap,400);wf.hide=false;wfDraw();wpReset()});
+  map.on('move',()=>{wfDraw();wpClear()});
+  map.on('zoomstart',()=>{wf.hide=true;wfDraw();wpClear()});
+  map.on('resize',()=>{wfSize();wfDraw();wpReset()});
+  map.on('click',e=>mapPop(e.latlng));
+  wfSize();wfLoop();
   loadMap();
 }
 function gridPts(){const b=map.getBounds(),n=map.getSize().x<500?5:7,m=Math.round(n*map.getSize().y/map.getSize().x)||5,pts=[];
-  for(let i=0;i<m;i++)for(let j=0;j<n;j++){pts.push([+(b.getSouth()+(i+.5)*(b.getNorth()-b.getSouth())/m).toFixed(3),+(b.getWest()+(j+.5)*(b.getEast()-b.getWest())/n).toFixed(3)])}return pts}
+  for(let i=0;i<m;i++)for(let j=0;j<n;j++){pts.push([+(b.getSouth()+(i+.5)*(b.getNorth()-b.getSouth())/m).toFixed(3),+(b.getWest()+(j+.5)*(b.getEast()-b.getWest())/n).toFixed(3)])}return {pts,n,m}}
 async function loadMap(){
-  if(!map)return;const pts=gridPts();const key=pts.map(p=>p.join(',')).join(';');if(key===mKey&&mData)return drawMap();
+  if(!map)return;const G=gridPts(),pts=G.pts;const key=pts.map(p=>p.join(',')).join(';');if(key===mKey&&mData)return drawMap();
   $('mapStat').textContent='טוען…';
   const u='https://api.open-meteo.com/v1/forecast?latitude='+pts.map(p=>p[0]).join(',')+'&longitude='+pts.map(p=>p[1]).join(',')+'&hourly='+HV.join(',')+'&daily=sunrise,sunset&models='+MODELS.map(m=>m.id).join(',')+'&timezone=Asia%2FJerusalem&forecast_days=7&wind_speed_unit=ms';
-  try{const r=await fetch(u);if(!r.ok)throw 0;let j=await r.json();if(!Array.isArray(j))j=[j];mData={pts,j};mKey=key;
+  try{const r=await fetch(u);if(!r.ok)throw 0;let j=await r.json();if(!Array.isArray(j))j=[j];mData={pts,n:G.n,m:G.m,j};mKey=key;wf.cur=null;
     const t=j[0].hourly.time;$('mapSlider').max=t.length-1;if(!mIdx){const nh=nowLocal().slice(0,13);mIdx=Math.max(0,t.findIndex(x=>x.slice(0,13)===nh))}$('mapSlider').value=mIdx;
     $('mapStat').textContent='3 מודלים, אותה פסיקה כמו בתחזית';if(mPending){const [d,h]=mPending;mPending=null;mapToDay(d,h)}else drawMap()}
   catch(e){$('mapStat').textContent='לא הצלחתי לטעון רוחות למפה'}
 }
+/* ---- Ventusky-style layer: gust colour field + flowing wind lines ---- */
+const GST=[[0,[59,91,214]],[3,[41,179,217]],[5,[53,194,106]],[7,[233,212,59]],[9,[240,138,36]],[11,[216,50,45]],[14,[155,43,143]]];
+function gCol(g){if(g==null)return [128,128,128];if(g<=0)return GST[0][1];for(let i=1;i<GST.length;i++){const [a,ca]=GST[i-1],[b,cb]=GST[i];if(g<=b){const f=(g-a)/(b-a);return ca.map((c,k)=>Math.round(c+(cb[k]-c)*f))}}return GST[GST.length-1][1]}
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const wf={cur:null,from:null,to:null,t0:0,dur:600,hide:false,flow:true,parts:[],vis:true};
+const DIRS=['צפון','צפון-מזרח','מזרח','דרום-מזרח','דרום','דרום-מערב','מערב','צפון-מערב'];
+const dirName=d=>DIRS[Math.round(((d%360)+360)%360/45)%8];
+function hourVals(t){ // per grid point: gust, wind, u, v (towards), verdict
+  return mData.fc.map(F=>{const h=F[t];if(!h||h.wa==null)return null;let x=0,y=0,c=0;h.per.forEach(p=>{if(p.dir==null)return;const r=p.dir*Math.PI/180;x+=Math.sin(r);y+=Math.cos(r);c++});
+    if(!c)return null;const d=Math.atan2(x,y);return {g:h.g==null?h.wa:h.g,w:h.wa,u:-h.wa*Math.sin(d),v:-h.wa*Math.cos(d),L:h.L,p:h.p,pp:h.pp}})}
+function wfVals(){ // current (possibly tweened) values
+  if(!wf.to)return null;const k=Math.min(1,(performance.now()-wf.t0)/wf.dur);if(k>=1||!wf.from)return wf.to;
+  const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;return wf.to.map((b,i)=>{const a=wf.from[i];if(!a||!b)return b;return {g:a.g+(b.g-a.g)*e,w:a.w+(b.w-a.w)*e,u:a.u+(b.u-a.u)*e,v:a.v+(b.v-a.v)*e,L:b.L,p:b.p,pp:b.pp}})}
+function wfAt(lat,lon,V){ // bilinear on the regular grid (rows south->north, cols west->east)
+  const P=mData.pts,n=mData.n,m=mData.m;if(!V||!P.length)return null;
+  const s=P[0][0],w=P[0][1],dy=m>1?(P[n*(m-1)][0]-s)/(m-1):1,dx=n>1?(P[n-1][1]-w)/(n-1):1;
+  let fy=(lat-s)/dy,fx=(lon-w)/dx;fy=Math.max(0,Math.min(m-1,fy));fx=Math.max(0,Math.min(n-1,fx));
+  const i0=Math.floor(fy),j0=Math.floor(fx),i1=Math.min(m-1,i0+1),j1=Math.min(n-1,j0+1),ty=fy-i0,tx=fx-j0;
+  const q=[[i0,j0,(1-ty)*(1-tx)],[i0,j1,(1-ty)*tx],[i1,j0,ty*(1-tx)],[i1,j1,ty*tx]];let g=0,wv=0,u=0,v=0,sw=0;
+  q.forEach(([i,j,c])=>{const o=V[i*n+j];if(!o||!c)return;g+=o.g*c;wv+=o.w*c;u+=o.u*c;v+=o.v*c;sw+=c});
+  if(!sw)return null;const near=V[Math.round(fy)*n+Math.round(fx)];return {g:g/sw,w:wv/sw,u:u/sw,v:v/sw,L:near?near.L:null,p:near&&near.p,pp:near&&near.pp}}
+function wfSize(){const box=$('map').parentNode,r=window.devicePixelRatio>1?2:1;['wField','wPart'].forEach(id=>{const c=$(id);c.width=box.clientWidth*r;c.height=box.clientHeight*r});wf.dpr=r}
+function wfDraw(){const c=$('wField'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+  if(!map||!mData||!mData.fc||mMode!=='wind'||wf.hide)return;const V=wfVals();if(!V)return;
+  const S2=6,W=Math.ceil(c.width/wf.dpr/S2),H=Math.ceil(c.height/wf.dpr/S2);const off=wf.off||(wf.off=document.createElement('canvas'));off.width=W;off.height=H;
+  const ox=off.getContext('2d'),img=ox.createImageData(W,H),d=img.data;
+  const tl=map.containerPointToLatLng([0,0]),br=map.containerPointToLatLng([W*S2,H*S2]);
+  for(let yy=0;yy<H;yy++){const lat=tl.lat+(br.lat-tl.lat)*(yy+.5)/H;for(let xx=0;xx<W;xx++){const lon=tl.lng+(br.lng-tl.lng)*(xx+.5)/W;const o=wfAt(lat,lon,V);const k=(yy*W+xx)*4;if(!o){d[k+3]=0;continue}const col=gCol(o.g);d[k]=col[0];d[k+1]=col[1];d[k+2]=col[2];d[k+3]=125}}
+  ox.putImageData(img,0,0);x.imageSmoothingEnabled=true;x.drawImage(off,0,0,c.width,c.height)}
+function wpClear(){const c=$('wPart');c.getContext('2d').clearRect(0,0,c.width,c.height)}
+function wpReset(){wf.parts=[];wpClear()}
+function wpSpawn(W,H){return {x:Math.random()*W,y:Math.random()*H,a:Math.floor(Math.random()*80)}}
+function wfLoop(){
+  requestAnimationFrame(wfLoop);if(!map||!wf.vis||document.hidden)return;
+  const tw=wf.from&&performance.now()-wf.t0<wf.dur+50;if(tw)wfDraw();
+  const c=$('wPart'),x=c.getContext('2d');
+  if(mMode!=='wind'||!wf.flow||wf.hide||RM.matches||!mData||!mData.fc){if(wf.parts.length)wpReset();return}
+  const V=wfVals();if(!V)return;const r=wf.dpr,W=c.width/r,H=c.height/r,N=Math.round(W*H/900);
+  while(wf.parts.length<N)wf.parts.push(wpSpawn(W,H));
+  x.save();x.globalCompositeOperation='destination-in';x.fillStyle='rgba(0,0,0,.9)';x.fillRect(0,0,c.width,c.height);x.restore();
+  x.lineWidth=1.4*r;x.strokeStyle='rgba(255,255,255,.85)';x.lineCap='round';x.beginPath();
+  const sc=.12;
+  for(const p of wf.parts){if(--p.a<0||p.x<0||p.y<0||p.x>W||p.y>H){Object.assign(p,wpSpawn(W,H),{a:60+Math.floor(Math.random()*40)});continue}
+    const ll=map.containerPointToLatLng([p.x,p.y]),o=wfAt(ll.lat,ll.lng,V);if(!o){p.a=-1;continue}
+    const nx=p.x+o.u*sc*3,ny=p.y-o.v*sc*3;x.moveTo(p.x*r,p.y*r);x.lineTo(nx*r,ny*r);p.x=nx;p.y=ny}
+  x.stroke()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wpReset()});
+if('IntersectionObserver' in window)new IntersectionObserver(es=>es.forEach(e=>{wf.vis=e.isIntersecting;if(!wf.vis)wpReset()})).observe($('mapCard'));
+function mapPop(ll){
+  if(!mData||!mData.fc)return;const t=mData.j[0].hourly.time[mIdx],o=wfAt(ll.lat,ll.lng,wf.to);
+  const col=['#1f9d55','#c98a00','#d23b2f'],txt=['טוב לטוס','זהירות','לא לטוס'];let body='';
+  if(!o)body='<div>אין נתונים לנקודה הזו</div>';
+  else if(mMode==='rain')body=`<div>סיכוי לגשם: <b dir="ltr">${o.pp!=null?Math.round(o.pp)+'%':'–'}</b></div><div>כמות: <b dir="ltr">${o.p!=null?o.p.toFixed(1)+' mm':'–'}</b></div>`;
+  else{const dir=(Math.atan2(-o.u,-o.v)*180/Math.PI+360)%360;
+    body=`<div>משבים: <b><span dir="ltr">${f1(o.g)}</span> מ/ש</b> <span class="mute">(<span dir="ltr">${Math.round(o.g*3.6)}</span> קמ״ש)</span></div><div>רוח עד ${S.alt} מ׳: <b><span dir="ltr">${f1(o.w)}</span> מ/ש</b></div><div>נושבת מ${dirName(dir)}</div>`+(o.L!=null?`<div style="color:${col[o.L]};font-weight:800">${txt[o.L]}</div>`:'')}
+  const el=document.createElement('div');el.className='mpop';el.innerHTML=`<div class="mute" dir="ltr" style="text-align:right">${$('mapTime').textContent}</div>${body}<button type="button" class="pri" id="popFull">תחזית מלאה לנקודה</button>`;
+  el.querySelector('#popFull').addEventListener('click',()=>{const p={name:'נקודה במפה '+ll.lat.toFixed(3)+', '+ll.lng.toFixed(3),lat:+ll.lat.toFixed(4),lon:+ll.lng.toFixed(4)};map.closePopup();choose(p);toast('נבחר מיקום מהמפה')});
+  L.popup({maxWidth:240,autoPanPadding:[20,20]}).setLatLng(ll).setContent(el).openOn(map)}
 function drawMap(){
   if(!mData)return;mLayer.clearLayers();const t=mData.j[0].hourly.time[mIdx];
   $('mapTime').textContent=(t.slice(0,10)===nowLocal().slice(0,10)?'היום':dayName(t.slice(0,10))+' '+dmy(t.slice(0,10)))+' '+t.slice(11,16);
-  $('legAlt').textContent='רוח עד '+S.alt+' מ׳ · משבים';
-  if(!mData.fc)mData.fc=mData.j.map(r=>{const m={};build(r).hours.forEach(h=>m[h.t]=h);return m});
+  $('legAlt').textContent='';$('legAlt2').textContent=S.alt;
+  if(!mData.fc){mData.fc=mData.j.map(r=>{const m={};build(r).hours.forEach(h=>m[h.t]=h);return m});wf.cur=null}
+  if(wf.cur!==t||!wf.to){const nv=hourVals(t);wf.from=wf.to&&wf.cur!=null&&mData.pts.length===wf.to.length?wfVals():null;wf.to=nv;wf.t0=performance.now();wf.cur=t}
+  $('gLeg').style.display=mMode==='wind'?'':'none';$('mapFlow').style.display=mMode==='wind'?'':'none';
+  $('mapDesc').textContent=mMode==='wind'?'הצבע הוא עוצמת המשבים בגובה הטיסה שלך, והקווים הזורמים מראים לאן נושבת הרוח. המספרים הם המשבים במ/ש, והמסגרת שלהם בצבע הפסיקה (ירוק, כתום, אדום). לחץ בכל מקום במפה כדי לראות את הערכים שם.':'העיגולים מראים סיכוי לגשם וכמות צפויה בשעה, בצבע הפסיקה שלך. לחץ בכל מקום במפה כדי לראות את הערכים שם.';
   if(mMode==='rain'){$('legAlt').textContent='מספר = סיכוי לגשם, mm = כמות צפויה בשעה';mData.fc.forEach((F,k)=>{const h=F[t];if(!h)return;const L0=judge({p:h.p,pp:h.pp}).L;const col=['#1f9d55','#c98a00','#d23b2f'][L0];const r=14+Math.min(14,(h.p||0)*10);
     const html=`<div class="warr"><span style="width:${r}px;height:${r}px;border-radius:50%;background:${col};border:2px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.35);display:block"></span><span dir="ltr">${h.pp!=null?Math.round(h.pp)+'%':''}${h.p>=0.1?' '+h.p.toFixed(1)+'mm':''}</span></div>`;
     L.marker(mData.pts[k],{icon:L.divIcon({html,className:'',iconSize:[60,46],iconAnchor:[30,23]}),interactive:false,keyboard:false}).addTo(mLayer)})}
-  else mData.fc.forEach((F,k)=>{const h=F[t];if(!h||h.wa==null)return;const L0=h.L;const g=h.g;const dirs=h.per.map(p=>p.dir).filter(v=>v!=null);if(!dirs.length)return;
-    const col=['#1f9d55','#c98a00','#d23b2f'][L0];const rot=(dirs[0]+180)%360;const sz=20+Math.min(16,h.wa*1.6);
-    const html=`<div class="warr"><svg width="${sz}" height="${sz}" viewBox="0 0 24 24" style="transform:rotate(${rot}deg)"><path d="M12 2 L19 12 H14.5 V22 H9.5 V12 H5 Z" fill="${col}" stroke="#fff" stroke-width="1.2"/></svg><span>${g==null?f1(h.wa):f1(g)}</span></div>`;
-    L.marker(mData.pts[k],{icon:L.divIcon({html,className:'',iconSize:[40,52],iconAnchor:[20,26]}),interactive:false,keyboard:false}).addTo(mLayer)});
-  if(cur){if(selMk)selMk.remove();selMk=L.circleMarker([cur.lat,cur.lon],{radius:8,color:'#2b7fd4',weight:3,fillOpacity:.3}).addTo(mLayer)}
+  else{const n=mData.n;wf.to.forEach((o,k)=>{if(!o)return;const i=Math.floor(k/n),j=k%n;if((i+j)%2)return; // every other point, so the colours stay visible
+    const col=['#1f9d55','#c98a00','#d23b2f'][o.L];
+    L.marker(mData.pts[k],{icon:L.divIcon({html:`<div class="glab" dir="ltr" style="border-color:${col}">${f1(o.g)}</div>`,className:'',iconSize:[40,22],iconAnchor:[20,11]}),interactive:false,keyboard:false}).addTo(mLayer)})}
+  if(cur){if(selMk)selMk.remove();selMk=L.circleMarker([cur.lat,cur.lon],{radius:8,color:'#2b7fd4',weight:3,fillOpacity:.3,interactive:false}).addTo(mLayer)}
+  wfDraw();if(mMode!=='wind')wpReset();
 }
-const mStep=d=>{if(!mData)return;mIdx=Math.max(0,Math.min(+$('mapSlider').max,mIdx+d));$('mapSlider').value=mIdx;drawMap()};
-$('mapMode').addEventListener('click',()=>{mMode=mMode==='wind'?'rain':'wind';$('mapMode').textContent=mMode==='wind'?'הצג גשם':'הצג רוחות';$('mapTitle').textContent=mMode==='wind'?'מפת רוחות':'מפת גשם';drawMap()});
+let mPlay=null;
+function playStop(){if(mPlay){clearInterval(mPlay);mPlay=null}$('mapPlay').textContent='▶ הפעל';$('mapPlay').setAttribute('aria-label','הפעל מעבר שעות')}
+$('mapPlay').addEventListener('click',()=>{if(mPlay)return playStop();if(!mData)return;if(mIdx>=+$('mapSlider').max)mIdx=0;
+  $('mapPlay').textContent='⏸ עצור';$('mapPlay').setAttribute('aria-label','עצור מעבר שעות');
+  mPlay=setInterval(()=>{if(mIdx>=+$('mapSlider').max)return playStop();mIdx++;$('mapSlider').value=mIdx;drawMap()},1300)});
+const mStep=d=>{playStop();if(!mData)return;mIdx=Math.max(0,Math.min(+$('mapSlider').max,mIdx+d));$('mapSlider').value=mIdx;drawMap()};
+$('mapMode').addEventListener('click',()=>{mMode=mMode==='wind'?'rain':'wind';$('mapMode').textContent=mMode==='wind'?'הצג גשם':'הצג רוחות';$('mapTitle').textContent=mMode==='wind'?'מפת רוחות':'מפת גשם';if(map)map.closePopup();drawMap()});
+$('mapFlow').addEventListener('click',()=>{wf.flow=!wf.flow;$('mapFlow').textContent=wf.flow?'זרימה: פועלת':'זרימה: כבויה';$('mapFlow').setAttribute('aria-pressed',wf.flow);wpReset()});
 $('mapHome').addEventListener('click',()=>map&&map.fitBounds(HOME));
-$('mapSlider').addEventListener('input',e=>{mIdx=+e.target.value;drawMap()});
+$('mapSlider').addEventListener('input',e=>{playStop();mIdx=+e.target.value;drawMap()});
 $('mapPrev').addEventListener('click',()=>mStep(-1));$('mapNext').addEventListener('click',()=>mStep(1));
-$('mapNow').addEventListener('click',()=>{if(!mData)return;const nh=nowLocal().slice(0,13);mIdx=Math.max(0,mData.j[0].hourly.time.findIndex(x=>x.slice(0,13)===nh));$('mapSlider').value=mIdx;drawMap()});
+$('mapNow').addEventListener('click',()=>{playStop();if(!mData)return;const nh=nowLocal().slice(0,13);mIdx=Math.max(0,mData.j[0].hourly.time.findIndex(x=>x.slice(0,13)===nh));$('mapSlider').value=mIdx;drawMap()});
+
 
 /* ---------- day planner ---------- */
 function dayCompare(fc,day){
