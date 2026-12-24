@@ -3,38 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b2a4a">
+<meta name="theme-color" content="#24313a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="מתי טסים">
 <title>מתי טסים</title>
+<link rel="preload" as="image" href="hero.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: field tool, calm and direct, readable in sunlight with one hand.
-   IDEA: a pilot's go/no-go board, hour strips like a departures board.
-   PICTURE: the hour strip itself, coloured by verdict.
-   COLOUR and TYPE: deep sky navy header, white cards; green/amber/red verdicts; Heebo.
-   LAYOUT: single column, sticky place bar, max 720px. */
-:root{color-scheme:light dark;
---bg:light-dark(#eef3f8,#07131f);--card:light-dark(#fff,#0f2133);--ink:light-dark(#0b1d2e,#e7eef5);
---mute:light-dark(#5a6b7c,#93a6b8);--line:light-dark(#d7e0ea,#1f3449);--sky:#0b2a4a;
---go:#1f9d55;--go-bg:light-dark(#e3f5ea,#0f2f1f);--wa:#c98a00;--wa-bg:light-dark(#fff3d6,#33280a);
---no:#d23b2f;--no-bg:light-dark(#fde4e1,#3a1512);--acc:#2b7fd4}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+   IDEA: a drone operator's site: aerial photo on top, the answer written on it, a light data sheet below.
+   COLOUR and TYPE: photo header, light sheet, one blue; green/amber/red verdicts; Assistant.
+   LAYOUT: five screens (body[data-tab]) with a fixed bottom nav, max 720px. */
+:root{color-scheme:light;
+--bg:#f3f5f6;--card:#fff;--ink:#12202b;--mute:#4c5b66;--line:#dce2e6;--sky:#24313a;
+--go:#1e7f4f;--go-bg:#ddf1e6;--wa:#8a5a00;--wa-bg:#fcebc4;
+--no:#b3261e;--no-bg:#fbdedb;--acc:#0f5fa8;--acc-bg:#e2edf7}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Heebo,system-ui,sans-serif;overflow-x:clip}
-header{background:var(--sky);color:#fff;padding:14px 16px 12px;padding-top:max(14px,env(safe-area-inset-top))}
-header h1{margin:0;font-size:24px;font-weight:800;line-height:1.1}
-header .sub{font-size:14px;opacity:.8}
-main{max-width:720px;margin:0 auto;padding:12px 12px 40px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
-h2{font-size:18px;margin:0 0 8px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Assistant,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding:12px 0 110px}
+.hero{position:relative;color:#fff;background:var(--sky) url(hero.jpg) 50% 55%/cover;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(9,20,29,.45) 0%,rgba(9,20,29,.62) 45%,rgba(9,20,29,.84) 85%)}
+.hin{max-width:720px;margin:0 auto;min-height:190px;padding:max(18px,env(safe-area-inset-top)) 20px 44px;display:flex;flex-direction:column;justify-content:space-between;gap:18px}
+.htop{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.brand{font-size:20px;font-weight:800;flex:none}
+.place{border-radius:22px;border-color:rgba(255,255,255,.55);background:rgba(9,20,29,.6);color:#fff;font-weight:700;display:flex;align-items:center;gap:6px}
+.place span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero h1{margin:0;font-size:38px;font-weight:800;line-height:1.05;letter-spacing:-.01em;text-wrap:balance}
+.hero .sub{margin:5px 0 0;font-size:18px;font-weight:600;line-height:1.35}
+.facts{display:flex;gap:10px;margin-top:14px}.facts div{flex:1;font-size:14px;color:#e4ebf0;line-height:1.3}
+.facts b{display:block;font-size:26px;font-weight:800;line-height:1.1;color:#fff}.facts small{font-size:14px;font-weight:600}
+#nowSub{font-size:14px;color:#e4ebf0;margin-top:10px}#nowSub .err{color:#ffc9c3}
+body:not([data-tab=wx]) .wxonly{display:none}
+body[data-tab=wx] .hin{min-height:440px}
+body[data-tab=wx] .hero::before{background:linear-gradient(180deg,rgba(9,20,29,.62) 0%,rgba(9,20,29,.12) 32%,rgba(9,20,29,.82) 76%)}
+body[data-tab=wx] .hero h1{font-size:54px;line-height:1}body[data-tab=wx] .hero h1.long{font-size:38px;line-height:1.05}
+body[data-tab=route] .hero{background-position:10% 70%}body[data-tab=map] .hero{background-position:50% 20%}body[data-tab=log] .hero{background-position:95% 40%}body[data-tab=jam] .hero{background-position:0 100%}
+svg{flex:none}.ic svg,.nav svg,.place svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
+.nav{position:fixed;inset-inline:0;bottom:0;z-index:1200;background:#fff;border-top:1px solid var(--line);padding:6px 6px max(10px,env(safe-area-inset-bottom))}
+.nav div{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.nav a{min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600;color:#566570;text-decoration:none;border-radius:10px}
+.nav a.on{color:var(--acc);font-weight:800}.nav a:focus-visible{outline:3px solid var(--acc)}
+.nextstop{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:60px;border-radius:14px;background:var(--acc);color:#fff;padding:10px 16px;margin:0 0 12px;text-decoration:none;line-height:1.3}
+.nextstop b{display:block;font-size:18px;font-weight:800}.nextstop span span{font-size:15px}
+main{position:relative;max-width:720px;margin:-24px auto 0;padding:16px 14px 110px;background:var(--bg);border-radius:24px 24px 0 0}
+main[hidden]{display:none}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:0 0 12px}
+.card.flat{background:none;padding:0;margin:0 0 14px}
+h2{font-size:18px;font-weight:800;margin:0 0 8px}
 button,input,select{font:inherit;font-size:16px;color:inherit}
-button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer}
+button{min-height:48px;border-radius:12px;border:1px solid #cfd7dc;font-weight:600;background:var(--card);padding:0 14px;cursor:pointer}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);width:100%}
+input,select{min-height:48px;border:1px solid #cfd7dc;border-radius:12px;padding:0 10px;background:var(--bg);width:100%}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .row>input{flex:1 1 180px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
@@ -45,25 +67,28 @@ input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;pad
 .mute{color:var(--mute);font-size:14px}
 .big{font-size:22px;font-weight:800;line-height:1.2}
 .days{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
-.day{flex:none;scroll-snap-align:start;min-width:84px;text-align:center;padding:6px 8px;height:auto;line-height:1.3}
-.day.on{outline:3px solid var(--acc)}
-.day b{display:block;font-size:14px}.day small{font-size:13px;color:var(--mute)}
+.day{flex:1 0 auto;scroll-snap-align:start;min-width:88px;text-align:center;padding:7px 8px;height:auto;line-height:1.3}
+.day.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.day b{display:block;font-size:15px;font-weight:800}.day small{font-size:13px;color:var(--mute)}
 .bar{display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:4px;background:var(--line)}
 .bar i{flex:1}
 .g{background:var(--go)}.w{background:var(--wa)}.n{background:var(--no)}.k{background:var(--line)}
-.hours{display:grid;gap:6px}
-.hr{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;border-radius:10px;padding:8px 10px;border:1px solid var(--line);width:100%;text-align:start;height:auto;min-height:56px}
-.hr.L0{background:var(--go-bg);border-color:var(--go)}.hr.L1{background:var(--wa-bg);border-color:var(--wa)}.hr.L2{background:var(--no-bg);border-color:var(--no)}
-.hr.dark{opacity:.45}
-.hr .t{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
-.hr .v{font-size:14px;line-height:1.35}
-.hr .tag{font-size:13px;font-weight:700;white-space:nowrap}
+.hhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 0 8px}.hhead h2{margin:0}
+.strip{display:grid;gap:4px}
+.hr{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 0 12px;border:0;border-radius:12px;height:auto;line-height:1}
+.hr.L0{background:var(--go-bg)}.hr.L1{background:var(--wa-bg)}.hr.L2{background:var(--no-bg)}
+.hr.L0 svg{color:var(--go)}.hr.L1 svg{color:var(--wa)}.hr.L2 svg{color:var(--no)}
+.hr svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.hr .t{font-size:14px;font-weight:700}.hr .v{font-size:18px;font-weight:800}
+.hr.split{outline:2px dashed #7d8a94;outline-offset:-2px}.hr.on{box-shadow:0 0 0 3px var(--acc)}
+.hr:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.det{background:var(--card);border-radius:14px;padding:12px 14px;margin-top:10px;font-size:15px}
+.det .big{font-size:20px}.det p{margin:4px 0 8px}
 .dis{display:inline-block;font-size:12px;border:1px dashed currentColor;border-radius:6px;padding:0 5px;margin-inline-start:4px}
-.det{grid-column:1/-1;font-size:13px;border-top:1px solid var(--line);padding-top:6px}
-.det table{width:100%;border-collapse:collapse}.det td,.det th{padding:2px 4px;text-align:start;white-space:nowrap}
+.det table{width:100%;border-collapse:collapse;font-size:14px}.det td,.det th{padding:4px;text-align:start;white-space:nowrap;border-top:1px solid var(--line)}
 .win{display:grid;gap:6px;margin-top:6px}
-.win div{padding:8px 10px;border-radius:10px;background:var(--go-bg);border-inline-start:5px solid var(--go)}
-.win div.w2{background:var(--wa-bg);border-color:var(--wa)}
+.win div{padding:8px 10px;border-radius:10px;background:var(--go-bg)}
+.win div.w2{background:var(--wa-bg)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 label{font-size:14px;color:var(--mute);display:block}
 .stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
@@ -74,28 +99,36 @@ table.log{width:100%;border-collapse:collapse;font-size:14px}table.log td,table.
 details summary{cursor:pointer;font-weight:700;min-height:32px}
 .err{color:var(--no);font-weight:700}
 textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:inherit}
-.toast{position:fixed;bottom:16px;inset-inline:16px;max-width:480px;margin:auto;background:var(--sky);color:#fff;padding:12px 16px;border-radius:12px;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast{position:fixed;z-index:1300;bottom:96px;inset-inline:16px;max-width:480px;margin:auto;background:var(--sky);color:#fff;padding:12px 16px;border-radius:12px;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
 .mapbox{position:relative;height:min(62vh,440px);border-radius:12px;overflow:hidden;border:1px solid var(--line);direction:ltr}
 #map{position:absolute;inset:0}
-.warr{display:flex;flex-direction:column;align-items:center;font:700 12px/1 Heebo,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff;color:#0b1d2e}
+.warr{display:flex;flex-direction:column;align-items:center;font:700 12px/1 Assistant,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff;color:#0b1d2e}
 .warr svg{filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
 .mapbox canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:350}
-.glab{font:700 12px/1 Heebo,sans-serif;color:#0b1d2e;background:rgba(255,255,255,.82);border-radius:9px;padding:3px 6px;border:2px solid;white-space:nowrap;text-align:center}
+.glab{font:700 12px/1 Assistant,sans-serif;color:#0b1d2e;background:rgba(255,255,255,.82);border-radius:9px;padding:3px 6px;border:2px solid;white-space:nowrap;text-align:center}
 .gbar{height:10px;border-radius:5px;background:linear-gradient(to right,#3b5bd6 0%,#29b3d9 16.7%,#35c26a 33.3%,#e9d43b 50%,#f08a24 66.7%,#d8322d 83.3%,#9b2b8f 100%);direction:ltr}
 .gnum{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);direction:ltr}
-.mpop{direction:rtl;text-align:right;font:14px/1.5 Heebo,sans-serif;min-width:170px}.mpop b{font-size:15px}.mpop button{margin-top:6px;width:100%;min-height:40px}
+.mpop{direction:rtl;text-align:right;font:14px/1.5 Assistant,sans-serif;min-width:170px}.mpop b{font-size:15px}.mpop button{margin-top:6px;width:100%;min-height:40px}
 .slider{width:100%;accent-color:var(--acc);min-height:44px}
 .mapctl{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
 .legend{display:flex;gap:10px;font-size:13px;color:var(--mute);flex-wrap:wrap}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:4px}
-.stop{display:grid;grid-template-columns:34px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
-.stop .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800}
-.stop .when{font-weight:800;font-variant-numeric:tabular-nums}
-.drive{font-size:13px;color:var(--mute);padding:2px 0 2px 0;padding-inline-start:44px}
-.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);color:inherit;text-decoration:none;font-weight:700}
-.tabs{display:flex;gap:6px;margin-top:10px}
-.tabs a{flex:1;text-align:center;min-height:40px;display:flex;align-items:center;justify-content:center;border-radius:10px;color:#fff;text-decoration:none;font-weight:700;background:rgba(255,255,255,.12)}
-.tabs a.on{background:#fff;color:var(--sky)}
+.stops{margin:0 0 12px;background:var(--card);border-radius:16px;padding:6px 14px}
+.stop{display:grid;grid-template-columns:52px 30px minmax(0,1fr);gap:10px;padding:4px 0;position:relative}
+.stop::before,.drive::before{content:"";position:absolute;inset-inline-start:75.5px;top:0;bottom:0;width:3px;background:#b9c4cb}
+.stops>.drive:first-child::before{top:50%}.stops>.drive:last-child::before{bottom:50%}
+.stop .st1{color:var(--ink);font-weight:700;font-size:15px}.stop .nm{font-size:18px;font-weight:700;line-height:1.3}
+.stop .row{margin:6px 0 2px;gap:5px;flex-wrap:nowrap}.stop .row button,.stop .row .btnlink,.stop .row select{min-height:44px;font-size:15px;padding:0 9px;white-space:nowrap}.stop .row select{width:auto;padding:0 4px;flex:none}
+.stop .n{position:relative;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800}
+.stop .when{font-weight:800;font-size:19px;line-height:30px;font-variant-numeric:tabular-nums}
+.drive{position:relative;font-size:14px;color:var(--mute);padding:7px 0;padding-inline-start:102px}
+.btnlink{display:inline-flex;align-items:center;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid #cfd7dc;color:inherit;text-decoration:none;font-weight:700}
+.btnlink.go{display:flex;justify-content:center;min-height:56px;border:0;background:var(--acc);color:#fff;font-size:18px;font-weight:800;margin-bottom:10px}
+.flew{width:100%;min-height:60px;border:0;background:var(--go);color:#fff;font-size:21px;font-weight:800;margin-bottom:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lrow{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:10px;padding:13px 0;border-top:1px solid var(--line);align-items:start}.lrow:first-child{border-top:0}
+.lrow .d b{display:block;font-size:21px;font-weight:800;line-height:1.15}.lrow .d{font-size:15px;color:var(--mute)}.lrow .p{font-size:16px;font-weight:700;line-height:1.35}.lrow .s{font-size:15px;color:var(--mute);line-height:1.4}
+.lrow button{background:var(--acc-bg);border:0;color:var(--acc);font-size:15px;font-weight:700;min-height:44px}
 .jam h3{font-size:16px;margin:10px 0 4px}
 .jam ol,.jam ul{margin:4px 0;padding-inline-start:22px}.jam li{margin:3px 0}
 .jam details.ty{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:8px}
@@ -104,15 +137,15 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 .jam .lab{display:inline-block;font-size:12px;font-weight:700;border-radius:8px;padding:0 6px;margin-inline-start:6px;vertical-align:middle}
 .jam .lab.n{background:var(--no-bg);color:var(--no)}.jam .lab.w{background:var(--wa-bg);color:var(--wa)}
 .jam .msg{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1px 5px;unicode-bidi:isolate}
-.alert{border-inline-start:5px solid var(--no);background:var(--no-bg)}
-.goodbox{border-inline-start:5px solid var(--go);background:var(--go-bg)}
+.alert{background:var(--no-bg)}
+.goodbox{background:var(--go-bg)}
 .chk{display:grid;gap:6px}
 .chk label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);cursor:pointer}
 .chk input{width:22px;height:22px;min-height:0;flex:none;margin-top:2px;accent-color:var(--go)}
 .chk label:has(input:checked){border-color:var(--go);background:var(--go-bg)}
 .sim{margin:8px 0;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
-.sim svg{display:block;width:100%;height:auto;background:light-dark(#e6f1fc,#0a1828);touch-action:manipulation}
-.sim svg text{font:700 11px Heebo,system-ui,sans-serif}
+.sim svg{display:block;width:100%;height:auto;background:#e6f1fc;touch-action:manipulation}
+.sim svg text{font:700 11px Assistant,system-ui,sans-serif}
 .sim .st{padding:6px 10px 2px;font-weight:700;font-size:14px;min-height:30px}
 .sim .ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:4px 10px 10px}
 .sim .ctl button{min-height:40px;font-size:14px;padding:0 10px}
@@ -125,14 +158,13 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 </style>
 </head>
 <body>
-<header>
-  <h1>מתי טסים</h1>
-  <div class="sub" id="hdrPlace">בחר מיקום כדי לראות חלונות טיסה</div>
-  <nav class="tabs"><a href="#">מזג אוויר</a><a href="#jam">שיבושים</a></nav>
-</header>
+<header class="hero"><div class="hin">
+  <div class="htop"><span class="brand">מתי טסים</span><button type="button" class="place wxonly" id="placeBtn" aria-expanded="false" aria-controls="placeCard"><span id="hdrPlace">בחר מיקום</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+  <div><h1 id="nowLine">מתי טסים</h1><p class="sub" id="heroSub"></p><div class="facts wxonly" id="facts"></div><div class="wxonly" id="nowSub" role="status"></div></div>
+</div></header>
 <main id="wxPage">
 
-<section class="card" id="placeCard">
+<section class="card" id="placeCard" data-p="wx" hidden>
   <h2>מיקום</h2>
   <form class="row" id="searchForm">
     <input id="q" type="search" placeholder="כתובת, יישוב, או קואורדינטות 32.08,34.78" autocomplete="off">
@@ -143,20 +175,24 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
   <div class="chips" id="saved"></div>
 </section>
 
-<section class="card" id="summary" hidden>
-  <div class="big" id="nowLine"></div>
-  <div class="mute" id="nowSub"></div>
+<section class="card flat" id="forecast" data-p="wx" hidden>
+  <div class="days" id="days"></div>
+  <div class="hhead"><h2 id="hoursTitle">שעה אחרי שעה</h2><span class="mute">משבים בקמ״ש</span></div>
+  <div id="hours"></div>
+  <p class="mute" style="margin:8px 0 0" id="sunLine"></p>
+</section>
+
+<a class="nextstop" id="nextStop" data-p="wx" href="#route" hidden></a>
+
+
+<section class="card" id="summary" data-p="wx" hidden>
+  <h2>חלונות הטיסה הקרובים</h2>
   <div class="win" id="windows"></div>
 </section>
 
-<section class="card" id="forecast" hidden>
-  <div class="days" id="days"></div>
-  <p class="mute" style="margin:8px 0" id="sunLine">לחץ על שעה כדי לראות מה כל מודל צופה.</p>
-  <div class="hours" id="hours"></div>
-</section>
-
-<section class="card" id="planCard">
-  <h2>תכנון יום עבודה</h2>
+<div id="planOut" data-p="route"></div>
+<section class="card" id="planCard" data-p="route">
+  <details id="planForm" open><summary>התחנות והיום</summary>
   <p class="mute" style="margin-top:0">כתובת בכל שורה. המסלול מתחיל ומסתיים בקיבוץ חוקוק, ומסודר כך שתיסע כמה שפחות ותגיע לכל נקודה בשעה שאפשר לטוס בה.</p>
   <textarea id="planIn" placeholder="הרימון 5, ראש פינה&#10;קצרין&#10;כפר בלום"></textarea>
   <div class="grid2" style="margin-top:8px">
@@ -166,39 +202,40 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
     <div><label for="planStart">שעת יציאה</label><select id="planStart" dir="ltr" style="text-align:center;font-weight:700"></select></div>
     <div><label for="planStay">דקות עבודה בתחנה (רגיל)</label><select id="planStay" dir="ltr" style="text-align:center;font-weight:700"></select></div>
   </div>
-  <div class="row" style="margin-top:8px"><button class="pri" id="planRun">תכנן מסלול</button></div>
-  <div id="planOut"></div>
+  <div class="row" style="margin-top:12px"><button class="pri" id="planRun" style="width:100%;min-height:56px;font-size:18px">תכנן מסלול</button></div>
+  </details>
 </section>
 
-<section class="card" id="mapCard">
-  <h2 id="mapTitle">מפת רוחות</h2>
-  <p class="mute" id="mapDesc" style="margin-top:0">הצבע הוא עוצמת המשבים בגובה הטיסה שלך, והקווים הזורמים מראים לאן נושבת הרוח. המספרים הם המשבים במ/ש, והמסגרת שלהם בצבע הפסיקה (ירוק, כתום, אדום). לחץ בכל מקום במפה כדי לראות את הערכים שם.</p>
+<section class="card" id="mapCard" data-p="map">
+  <h2 id="mapTitle" hidden>מפת רוחות</h2>
+  <p class="mute" id="mapDesc" style="margin-top:0">הצבע הוא עוצמת המשבים בגובה הטיסה שלך, והקווים הזורמים מראים לאן נושבת הרוח. המספרים הם המשבים בקמ״ש, והמסגרת שלהם בצבע הפסיקה (ירוק, כתום, אדום). לחץ בכל מקום במפה כדי לראות את הערכים שם.</p>
   <div class="mapbox"><div id="map"></div><canvas id="wField" aria-hidden="true"></canvas><canvas id="wPart" aria-hidden="true"></canvas></div>
   <div class="mapctl"><b id="mapTime"></b><span class="mute" id="mapStat"></span></div>
   <input type="range" class="slider" id="mapSlider" min="0" max="167" value="0" aria-label="שעה במפה">
   <div class="row"><button id="mapPrev" aria-label="שעה קודמת">→ שעה</button><button id="mapNow">עכשיו</button><button id="mapNext" aria-label="שעה הבאה">שעה ←</button></div>
   <div class="row"><button id="mapPlay" class="pri" aria-label="הפעל מעבר שעות">▶ הפעל</button><button id="mapMode">הצג גשם</button></div>
   <div class="row"><button id="mapHome">אזור העבודה שלי</button><button id="mapFlow" aria-pressed="true">זרימה: פועלת</button></div>
-  <div id="gLeg"><div class="gbar"></div><div class="gnum"><span>0</span><span>3</span><span>5</span><span>7</span><span>9</span><span>11</span><span>14+</span></div><div class="mute" style="font-size:12px">משבים במ/ש בגובה <span id="legAlt2"></span> מ׳</div></div>
+  <div id="gLeg"><div class="gbar"></div><div class="gnum"><span>0</span><span>11</span><span>18</span><span>25</span><span>32</span><span>40</span><span>50+</span></div><div class="mute" style="font-size:12px">משבים בקמ״ש בגובה <span id="legAlt2"></span> מ׳</div></div>
   <div class="legend"><span><i class="g"></i>טוב לטוס</span><span><i class="w"></i>זהירות</span><span><i class="n"></i>לא לטוס</span><span id="legAlt"></span></div>
 </section>
 
-<section class="card" id="logCard">
-  <h2>דיווח מהשטח</h2>
-  <p class="mute" style="margin-top:0">אחרי כל עבודה, סמן מה קרה בפועל. ככה תראה עם הזמן כמה התחזית צודקת אצלך.</p>
-  <div class="row">
-    <button class="pri" data-flew="yes">טסתי</button>
-    <button data-flew="wx">לא טסתי – מזג אוויר</button>
-    <button data-flew="other">לא טסתי – סיבה אחרת</button>
-  </div>
-  <div class="stat" id="stats" style="margin-top:12px"></div>
-  <details style="margin-top:8px" open><summary id="logSum">כל ימי הטיסה</summary><div class="scroll" id="logTable"></div>
-    <div id="dayEd" class="dayed" hidden></div>
-    <div class="row" style="margin-top:8px"><button id="copyLog">העתק יומן (גיבוי)</button><button id="clearLog">מחק יומן</button></div>
-  </details>
+<section class="card flat" id="logCard" data-p="log">
+  <h2>איך היה בנקודה הזאת?</h2>
+  <button class="flew" data-flew="yes">✓ טסתי</button>
+  <div class="two"><button data-flew="wx">בוטל בגלל מזג אוויר</button><button data-flew="other">בוטל, סיבה אחרת</button></div>
+</section>
+<section class="card" data-p="log">
+  <h2 id="logSum">כל ימי הטיסה</h2>
+  <div id="logTable"></div>
+  <div id="dayEd" class="dayed" hidden></div>
+</section>
+<section class="card" data-p="log">
+  <h2>כמה התחזית מדויקת אצלך</h2>
+  <div class="stat" id="stats"></div>
+  <div class="row" style="margin-top:14px"><button id="copyLog">העתק יומן (גיבוי)</button><button id="clearLog">מחק יומן</button></div>
 </section>
 
-<section class="card" id="calCard">
+<section class="card" id="calCard" data-p="log">
   <h2>מה הייתה הרוח בימים שעבדת?</h2>
   <p class="mute" style="margin-top:0">בודק את הרוח שהייתה בימי העבודה שלך בכל אזור העבודה (טבריה, קצרין, ראש פינה, קריית שמונה, עמק החולה, דרום הגולן) בין 08:00 ל-17:00, כדי לכוון את הספים לרוח שבה טסת בפועל. מעכשיו, הדיווח "טסתי / לא טסתי" בשטח הוא הכיול המדויק יותר.</p>
   <details><summary id="calSum">ימי העבודה שלי</summary><div id="calRows"></div><div class="row" style="margin-top:8px"><button id="calAdd">הוסף יום</button></div></details>
@@ -206,17 +243,18 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
   <div id="calOut"></div>
 </section>
 
-<section class="card">
+<section class="card" data-p="wx">
   <details id="setDet"><summary>ספים והגדרות</summary>
-  <p class="mute">ברירות המחדל הן הערכה התחלתית שלי, לא נתון שלך. 1 מ/ש ≈ 3.6 קמ״ש. הרחפן עומד לפי היצרן ברוח של עד 12 מ/ש (43 קמ״ש), ולפי דיווחי טייסים התראת High wind velocity מופיעה בסביבות 10 מ/ש, לכן ברירת המחדל עוצרת ב-9. שנה לפי הניסיון שלך, או החל את ההצעה ממסך הכיול.</p>
+  <p class="mute">ברירות המחדל הן הערכה התחלתית שלי, לא נתון שלך. הרוח מוצגת בקמ״ש. הרחפן עומד לפי היצרן ברוח של עד 43 קמ״ש, ולפי דיווחי טייסים התראת High wind velocity מופיעה בסביבות 36 קמ״ש, לכן ברירת המחדל עוצרת במשבים של 32. שנה לפי הניסיון שלך, או החל את ההצעה ממסך הכיול.</p>
   <div class="grid2" id="setGrid"></div>
   <div class="row" style="margin-top:10px"><button id="resetSet">חזור לברירת מחדל</button></div>
   </details>
 </section>
 
-<section class="card mute" id="srcCard">
+<section class="card mute" id="srcCard" data-p="wx">
   <b>מקור הנתונים:</b> Open-Meteo, שמונה מודלים: ECMWF ו-ECMWF AI (אירופה), ICON (גרמניה), GFS (ארה״ב), Météo-France, UK Met Office, GEM (קנדה) ו-JMA (יפן). הפסיקה בכל שעה היא לפי החציון של המודלים (לא לפי המחמיר ביותר), ומסומן "חלוקים" כששליש מהמודלים או יותר חושבים אחרת. הרוח נבדקת לכל טווח הגבהים מהקרקע ועד גובה הטיסה (50 מ׳), והפסיקה לפי הגובה הסוער ביותר בטווח. החישוב מבוסס על התחזית ל-10 ול-80 מטר.
   <div id="srcMeta" style="margin-top:6px"></div>
+  <div style="margin-top:6px">צילום הרקע: מיכאל איזנברג, סוסיתא והכנרת, <a href="https://commons.wikimedia.org/wiki/File:Sussita_and_Kinneret_-_Aerial_photography_May_2017.jpg" target="_blank" rel="noopener">ויקישיתוף</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.he" target="_blank" rel="noopener">CC BY-SA 4.0</a> (נחתך והוקטן).</div>
 </section>
 </main>
 <main id="jamPage" class="jam" hidden>
@@ -356,6 +394,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
   <b>מקורות:</b> מדריך המשתמש של DJI Mini 5 Pro (מהדורת אפריל 2026): ATTI, ראייה 0.5–30 מ׳, המראה בלי לוויינים ברוח עד 3 מ/ש, ניתוק אחרי 6 שניות, טמפרטורות סוללה. הודעות השגיאה מתוך מאגר ההודעות של AirData. מצב השיבוש בצפון: דיווחים מ-2023 עד 2026 (Times of Israel, NPR, עדכון EASA מיולי 2026). זה מדריך עזר, לא תחליף להנחיות החברה ורשות התעופה.
 </section>
 </main>
+<nav class="nav" aria-label="ניווט ראשי"><div><a href="#" data-tab="wx"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h6"/></svg>מזג אוויר</a><a href="#route" data-tab="route"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.500"/><circle cx="18" cy="6" r="2.500"/><path d="M8.500 18H15a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h6.500"/></svg>מסלול</a><a href="#map" data-tab="map"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4 3 6.500v13L9 17l6 3 6-2.500v-13L15 7 9 4zM9 4v13M15 7v13"/></svg>מפה</a><a href="#log" data-tab="log"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9.500 8h5M9.500 12h5M9.500 16h3"/></svg>יומן</a><a href="#jam" data-tab="jam"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 13v8M8.500 9.500a5 5 0 0 1 7 0M5.500 6.500a9.200 9.200 0 0 1 13 0M3 3l18 18"/></svg>שיבושים</a></div></nav>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -368,7 +407,7 @@ async function omFetch(u){ // all models; if the server refuses the list, fall b
   if(!r.ok&&r.status===400&&u.includes(all))r=await fetch(u.replace(all,CORE));return r}
 const HV=['temperature_2m','precipitation','precipitation_probability','wind_speed_10m','wind_speed_80m','wind_gusts_10m','wind_direction_10m','visibility'];
 const DEF={alt:50,windW:5.5,windN:7.5,gustW:7,gustN:9,rainW:0.1,rainN:0.3,probW:30,probN:60,visW:5,visN:2,tMin:0,tMax:40,sunA:30,sunB:40,friEnd:13};
-const SET_LABEL={alt:'גובה טיסה טיפוסי (מ׳)',windW:'רוח בגובה – זהירות מ- (מ/ש)',windN:'רוח בגובה – לא לטוס מ- (מ/ש)',gustW:'משבים – זהירות מ- (מ/ש)',gustN:'משבים – לא לטוס מ- (מ/ש)',rainW:'גשם – זהירות מ- (מ״מ/שעה)',rainN:'גשם – לא לטוס מ- (מ״מ/שעה)',probW:'סיכוי גשם – זהירות מ- (%)',probN:'סיכוי גשם – לא לטוס מ- (%)',visW:'ראות – זהירות מתחת ל- (ק״מ)',visN:'ראות – לא לטוס מתחת ל- (ק״מ)',tMin:'טמפ׳ מינימום (°C)',tMax:'טמפ׳ מקסימום (°C)',sunA:'מתחיל לעבוד דקות אחרי הזריחה',sunB:'מסיים דקות לפני השקיעה',friEnd:'יום שישי – סיום עבודה בשעה'};
+const SET_LABEL={alt:'גובה טיסה טיפוסי (מ׳)',windW:'רוח בגובה – זהירות מ- (קמ״ש)',windN:'רוח בגובה – לא לטוס מ- (קמ״ש)',gustW:'משבים – זהירות מ- (קמ״ש)',gustN:'משבים – לא לטוס מ- (קמ״ש)',rainW:'גשם – זהירות מ- (מ״מ/שעה)',rainN:'גשם – לא לטוס מ- (מ״מ/שעה)',probW:'סיכוי גשם – זהירות מ- (%)',probN:'סיכוי גשם – לא לטוס מ- (%)',visW:'ראות – זהירות מתחת ל- (ק״מ)',visN:'ראות – לא לטוס מתחת ל- (ק״מ)',tMin:'טמפ׳ מינימום (°C)',tMax:'טמפ׳ מקסימום (°C)',sunA:'מתחיל לעבוד דקות אחרי הזריחה',sunB:'מסיים דקות לפני השקיעה',friEnd:'יום שישי – סיום עבודה בשעה'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem('mt_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('mt_'+k,JSON.stringify(v))}catch(e){}}};
@@ -389,8 +428,8 @@ let log=store.get('log',[]);let days=store.get('days',{}); // per day: {note, ed
 function altWind(v10,v80,h){if(v10==null)return null;let a=0.14;if(v80!=null&&v10>0.5){a=Math.log(v80/v10)/Math.log(8);a=Math.max(-0.2,Math.min(0.4,a))}return Math.max(v10,v10*Math.pow(h/10,a))} // worst wind anywhere between 10 m and the flight altitude
 function judge(x){ // x: per-model values for one hour
   const r=[];let L=0;const up=(l,msg)=>{if(l>0)r.push(msg);L=Math.max(L,l)};
-  if(x.wa!=null)up(x.wa>=S.windN?2:x.wa>=S.windW?1:0,'רוח '+x.wa.toFixed(1));
-  if(x.g!=null)up(x.g>=S.gustN?2:x.g>=S.gustW?1:0,'משבים '+x.g.toFixed(1));
+  if(x.wa!=null)up(x.wa>=S.windN?2:x.wa>=S.windW?1:0,'רוח '+f1(x.wa));
+  if(x.g!=null)up(x.g>=S.gustN?2:x.g>=S.gustW?1:0,'משבים '+f1(x.g));
   if(x.p!=null)up(x.p>=S.rainN?2:x.p>=S.rainW?1:0,'גשם '+x.p.toFixed(1)+' מ״מ');
   if(x.pp!=null)up(x.pp>=S.probN?2:x.pp>=S.probW?1:0,'סיכוי גשם '+Math.round(x.pp)+'%');
   if(x.vis!=null){const k=x.vis/1000;up(k<S.visN?2:k<S.visW?1:0,'ראות '+k.toFixed(1)+' ק״מ')}
@@ -424,10 +463,11 @@ const TAG=['טוב לטוס','זהירות','לא לטוס'];const CLS=['g','w',
 /* ---------- fetch ---------- */
 async function load(force){
   if(!cur){render();return}
+  const first=!data;
   const key='fc_'+cur.lat.toFixed(3)+','+cur.lon.toFixed(3);const cached=store.get(key,null);
   if(cached&&!force&&Date.now()-cached.at<45*60e3){data=cached;render();return}
   if(cached){data=cached;render()}
-  $('nowSub').textContent='טוען תחזית…';
+  $('nowSub').textContent='טוען תחזית…';if(first&&!cached)render();
   const u='https://api.open-meteo.com/v1/forecast?latitude='+cur.lat+'&longitude='+cur.lon+'&hourly='+HV.join(',')+'&daily=sunrise,sunset&models='+MODELS.map(m=>m.id).join(',')+'&timezone=Asia%2FJerusalem&forecast_days=7&wind_speed_unit=ms';
   try{const r=await omFetch(u);if(!r.ok)throw new Error(r.status);const raw=await r.json();
     data={raw,at:Date.now()};try{for(const k of Object.keys(localStorage))if(k.startsWith('mt_fc_')&&k!=='mt_'+key){const v=JSON.parse(localStorage.getItem(k));if(!v||Date.now()-v.at>12*3600e3)localStorage.removeItem(k)}}catch(e){}store.set(key,data);render();loadMeta()}
@@ -442,17 +482,16 @@ async function loadMeta(){
 
 /* ---------- render ---------- */
 function render(){
-  $('hdrPlace').textContent=cur?cur.name:'בחר מיקום כדי לראות חלונות טיסה';
+  $('hdrPlace').textContent=cur?cur.name:'בחר מיקום';if(!cur)placeOpen(true);
   $('saved').innerHTML=places.map((p,i)=>`<button class="chip${cur&&p.lat===cur.lat&&p.lon===cur.lon?' on':''}" data-i="${i}">${esc(p.name)}<span class="x" data-del="${i}" aria-label="הסר">✕</span></button>`).join('');
   renderLog();
-  if(!data||!cur){$('summary').hidden=$('forecast').hidden=true;return}
+  if(!data||!cur){$('summary').hidden=$('forecast').hidden=true;HERO.wx=cur?{t:'בודק תחזית…',s:''}:{t:'איפה טסים היום?',s:'בחר מיקום כדי לראות חלונות טיסה'};nextStop();hero();return}
   const {hours}=build(data.raw);const now=nowLocal();const nowH=now.slice(0,13);
   const fut=hours.filter(h=>h.t.slice(0,13)>=nowH);
-  const days=[...new Set(fut.map(h=>h.d))];if(!days.includes(selDay))selDay=days[0];
+  const days=[...new Set(fut.map(h=>h.d))];if(!days.includes(selDay))selDay=days.find(d=>fut.some(h=>h.d===d&&h.day))||days[0]; // in the evening open on the next working day
   // summary
   const cH=fut[0];const t=new Date(data.at).toLocaleTimeString('he-IL',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit'});
   $('summary').hidden=false;
-  $('nowLine').innerHTML=!cH?'':cH.day?`עכשיו: <span style="color:var(--${['go','wa','no'][cH.L]})">${TAG[cH.L]}</span>`:'עכשיו מחוץ לשעות העבודה';
   $('nowSub').textContent='התחזית נמשכה ב-'+t+(Date.now()-data.at>3*3600e3?' – ישנה, רענן כשיש קליטה':'');
   const nxt=fut.find(h=>h.day&&h.L===0);
   const wins=[];for(const d of days.slice(0,3)){const dh=fut.filter(h=>h.d===d&&h.day);let s=null;
@@ -460,20 +499,45 @@ function render(){
   $('windows').innerHTML=(nxt||wins.length?'':'<div class="w2">אין שעה "טובה לטוס" מלאה ב-7 הימים הקרובים לפי הספים שלך.</div>')+
     wins.map(w=>`<div class="${w.w?'w2':''}"><b>${w.d===now.slice(0,10)?'היום':dayName(w.d)+' '+dmy(w.d)}</b> <span dir="ltr">${w.a.hh}:00–${pad(+w.b.hh+1)}:00</span> · ${w.w?'אפשרי בזהירות':'טוב לטוס'}${w.dis>=1?' <span class="dis">המודלים חלוקים</span>':''}</div>`).join('')+
     (wins.length?'':'<div class="w2">אין חלון טיסה בשעות האור בשלושת הימים הקרובים.</div>');
+  // hero: the answer for right now, or the next window when it is not flyable / not working hours
+  const wName=w=>(w.d===now.slice(0,10)?'היום':w.d===days[1]&&dayDiff(now.slice(0,10),w.d)===1?'מחר':'ביום '+dayName(w.d))+' <span dir="ltr">'+w.a.hh+':00–'+pad(+w.b.hh+1)+':00</span>';
+  if(cH&&cH.day){const today=fut.filter(h=>h.d===cH.d&&h.day);let i=0;while(today[i+1]&&today[i+1].L===cH.L)i++;const end=today[i],nx=today[i+1];const later=wins.find(w=>w.a.t>cH.t);
+    const till='עד <span dir="ltr">'+pad(+end.hh+1)+':00</span>';
+    HERO.wx={t:TAG[cH.L],h:cH,s:cH.L===2?(cH.reasons.length?esc(cH.reasons[0])+'. ':'')+(later?'החלון הבא: '+wName(later):'אין חלון נוסף בימים הקרובים'):nx?till+(nx.L>cH.L?', ואז התנאים מחמירים':', ואז התנאים משתפרים'):till+', סוף שעות העבודה'}}
+  else{const w=wins[0];HERO.wx=w?{t:'החלון הבא '+wName(w),long:1,h:w.a,s:w.w?'אפשרי בזהירות':'טוב לטוס'}:{t:'אין חלון טיסה קרוב',long:1,s:'בשלושת הימים הקרובים'}}
+  nextStop();hero();
   // days
   $('forecast').hidden=false;
   $('days').innerHTML=days.map(d=>{const dh=hours.filter(h=>h.d===d&&h.day);const c=[0,1,2].map(l=>dh.filter(h=>h.L===l).length);
     return `<button class="day${d===selDay?' on':''}" data-d="${d}"><b>${d===now.slice(0,10)?'היום':dayName(d)}</b><small>${dmy(d)} · ${dayName(d)==='שבת'?'אין עבודה':(c[0]+c[1])+' שע׳ טיסה'}</small><span class="bar">${dh.map(h=>`<i class="${CLS[h.L]}"></i>`).join('')}</span></button>`}).join('');
   const list=hours.filter(h=>h.d===selDay&&h.day&&(h.d!==now.slice(0,10)||h.t.slice(0,13)>=nowH));const sd=build(data.raw).sun[selDay];
-  $('sunLine').innerHTML=(sd?'זריחה <span dir="ltr">'+esc(sd[0].slice(11,16))+'</span> · שקיעה <span dir="ltr">'+esc(sd[1].slice(11,16))+'</span> · ':'')+'מוצגות שעות העבודה שלך בלבד: בלי שבת, ויום שישי עד '+S.friEnd+':00 (אפשר לשנות בהגדרות). לחץ על שעה כדי לראות מה כל מודל צופה.';
-  $('hours').innerHTML=list.map(h=>`<button class="hr L${h.L}${h.day?'':' dark'}" data-t="${h.t}">
-    <span class="t">${h.hh}:00</span>
-    <span class="v">רוח עד ${S.alt} מ׳ ${f1(h.wa)} · משבים ${f1(h.g)} מ/ש<br>גשם ${h.p==null?'–':h.p.toFixed(1)} מ״מ${h.pp!=null?' ('+Math.round(h.pp)+'%)':''} · ראות ${h.vis==null?'–':(h.vis/1000>=10?'10+':(h.vis/1000).toFixed(1))} ק״מ</span>
-    <span class="tag" style="color:var(--${['go','wa','no'][h.L]})">${h.day?TAG[h.L]:'חושך'}${h.dis?'<br><span class="dis">חלוקים</span>':''}</span>
-    ${openHour===h.t?detail(h):''}</button>`).join('')||(dayName(selDay)==='שבת'?'<p class="mute">שבת – לא עובדים.</p>':'<p class="mute">אין עוד שעות עבודה ביום הזה.</p>');
+  $('hoursTitle').textContent=(selDay===now.slice(0,10)?'היום':'יום '+dayName(selDay)+' '+dmy(selDay))+', שעה אחרי שעה';
+  $('sunLine').innerHTML=(sd?'זריחה <span dir="ltr">'+esc(sd[0].slice(11,16))+'</span>, שקיעה <span dir="ltr">'+esc(sd[1].slice(11,16))+'</span>. ':'')+(list.length?'לחץ על שעה לפירוט.'+(list.some(h=>h.dis)?' מסגרת מקווקוות: המודלים חלוקים.':''):'');
+  const n=list.length,cols=n<=9?Math.max(n,5):Math.ceil(n/2),op=list.find(h=>h.t===openHour);
+  $('hours').innerHTML=n?`<div class="strip" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${list.map(h=>`<button class="hr L${h.L}${h.dis?' split':''}${h===op?' on':''}" data-t="${h.t}" aria-expanded="${h===op}" aria-label="${h.hh}:00, ${TAG[h.L]}, משבים ${f1(h.g)} קמ״ש"><span class="t" dir="ltr">${h.hh}</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${['M5 12.5l4.500 4.500L19 7.500','M12 5v9M12 18.500v.1','M6 6l12 12M18 6L6 18'][h.L]}"/></svg><span class="v" dir="ltr">${f1(h.g)}</span></button>`).join('')}</div>${op?detail(op):''}`:(dayName(selDay)==='שבת'?'<p class="mute">שבת – לא עובדים.</p>':'<p class="mute">אין עוד שעות עבודה ביום הזה.</p>');
 }
-const f1=v=>v==null?'–':v.toFixed(1);
-function detail(h){return `<span class="det">${h.reasons.length?'<b>סיבה:</b> '+esc(h.reasons.join(', '))+'<br>':''}<table><tr><th>מודל</th><th>רוח 10 מ׳</th><th>רוח עד ${S.alt} מ׳</th><th>משבים</th><th>גשם</th><th></th></tr>${h.per.map(p=>`<tr><td>${p.m}</td><td>${f1(p.w10)}</td><td>${f1(p.wa)}</td><td>${f1(p.g)}</td><td>${p.p==null?'–':p.p.toFixed(1)}</td><td style="color:var(--${['go','wa','no'][p.L]})">${TAG[p.L]}</td></tr>`).join('')}</table></span>`}
+const dayDiff=(a,b)=>Math.round((Date.parse(b+'T00:00Z')-Date.parse(a+'T00:00Z'))/864e5);
+/* ---------- hero, screens ---------- */
+const TABS={wx:'',route:'',map:'',log:'',jam:''};
+const curTab=()=>{const h=location.hash.slice(1);return h in TABS?h:'wx'};
+const HERO={wx:{t:'מתי טסים',s:''},route:{t:'תכנון יום עבודה',s:'יוצאים מחוקוק וחוזרים לחוקוק'},map:{t:'מפת רוחות',s:'לחיצה על המפה מראה את התנאים שם'},log:{t:'יומן טיסות',s:''},jam:{t:'שיבושים',s:'מה בודקים לפני ההמראה, ומה עושים באוויר'}};
+function hero(){const k=curTab(),o=HERO[k];$('nowLine').innerHTML=o.t;$('nowLine').classList.toggle('long',!!o.long||k==='wx'&&!o.h);$('heroSub').innerHTML=o.s;
+  const h=k==='wx'&&o.h;$('facts').innerHTML=h?`<div><b><span dir="ltr">${f1(h.wa)}</span> <small>קמ״ש</small></b>רוח עד ${S.alt} מ׳</div><div><b><span dir="ltr">${f1(h.g)}</span> <small>קמ״ש</small></b>משבים</div><div><b dir="ltr" style="text-align:right">${h.pp==null?'–':Math.round(h.pp)+'%'}</b>סיכוי לגשם</div>`:''}
+function placeOpen(v){$('placeCard').hidden=!v;$('placeBtn').setAttribute('aria-expanded',v)}
+$('placeBtn').addEventListener('click',()=>{const v=$('placeCard').hidden;placeOpen(v);if(v)$('placeCard').scrollIntoView({block:'center'})});
+function nextStop(){ // from the last planned route, while it is still relevant
+  const el=$('nextStop'),p=store.get('lastplan',null),n=nowLocal(),d=n.slice(0,10),m=+n.slice(11,13)*60+ +n.slice(14,16);el.hidden=false;
+  const st=p&&p.day>=d?p.stops.find(x=>p.day>d||x.end>m):null;
+  const arrow='<span class="ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg></span>';
+  el.innerHTML=st?`<span><b>${p.day===d?'התחנה הבאה':'תחנה ראשונה ב'+dayName(p.day)}: ${esc(st.q)}</b><span>הגעה ב־<span dir="ltr">${hm(st.arr)}</span>, ${['טוב לטוס','זהירות','לא לטוס','אחרי שעות האור'][st.L]}</span></span>${arrow}`:`<span><b>תכנן את יום העבודה</b><span>סדר תחנות לפי נסיעה ומזג אוויר</span></span>${arrow}`}
+function showTab(){const k=curTab();document.body.dataset.tab=k;$('jamPage').hidden=k!=='jam';$('wxPage').hidden=k==='jam';
+  document.querySelectorAll('[data-p]').forEach(e=>{e.style.display=e.dataset.p===k?'':'none'});
+  document.querySelectorAll('.nav a').forEach(a=>{const on=a.dataset.tab===k;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  hero();window.scrollTo(0,0);if(k==='map')mapShown();else playStop()}
+const f1=v=>v==null?'–':String(Math.round(v*3.6)); // speeds are stored in m/s and always shown in km/h
+function detail(h){return `<div class="det"><div class="big" style="color:var(--${['go','wa','no'][h.L]})"><span dir="ltr">${h.hh}:00</span> ${TAG[h.L]}${h.dis?' <span class="dis">המודלים חלוקים</span>':''}</div>
+  <p>${h.reasons.length?'<b>סיבה:</b> '+esc(h.reasons.join(', '))+'<br>':''}רוח ${f1(h.wa)}, משבים ${f1(h.g)} קמ״ש. גשם ${h.p==null?'–':h.p.toFixed(1)} מ״מ${h.pp!=null?' ('+Math.round(h.pp)+'%)':''}. ראות ${h.vis==null?'–':(h.vis/1000>=10?'10+':(h.vis/1000).toFixed(1))} ק״מ.</p>
+  <div class="scroll"><table><tr><th>מודל</th><th>רוח</th><th>משבים</th><th>גשם</th><th></th></tr>${h.per.map(p=>`<tr><td>${p.m}</td><td>${f1(p.wa)}</td><td>${f1(p.g)}</td><td>${p.p==null?'–':p.p.toFixed(1)}</td><td style="color:var(--${['go','wa','no'][p.L]});font-weight:700">${TAG[p.L]}</td></tr>`).join('')}</table></div></div>`}
 
 /* ---------- log ---------- */
 const STATS_FROM='2026-12-10'; // history and stats start here (Aviv's choice)
@@ -483,15 +547,16 @@ function renderLog(){
   const ok=scored.filter(e=>(e.flew==='yes'&&e.L<2)||(e.flew==='wx'&&e.L>=1)).length;
   const opt=scored.filter(e=>e.flew==='wx'&&e.L===0).length,pes=scored.filter(e=>e.flew==='yes'&&e.L===2).length;
   $('stats').innerHTML=`<div><b>${scored.length?Math.round(ok/scored.length*100)+'%':'–'}</b><span class="mute">התחזית צדקה (${ok}/${scored.length})</span></div><div><b>${opt}</b><span class="mute">אמרה טוב ולא טסת</span></div><div><b>${pes}</b><span class="mute">אמרה לא לטוס וטסת</span></div>`;
-  const F={yes:'טסתי',wx:'לא – מזג אוויר',other:'לא – אחר'};const RANK={yes:3,wx:2,other:1};
+  const F={yes:'טסתי',wx:'בוטל בגלל מזג אוויר',other:'בוטל, סיבה אחרת'};const RANK={yes:3,wx:2,other:1};
   let calDays=[];try{calDays=CAL}catch(e){}
   const D={};for(const r of calDays)if(r.d)D[r.d]={d:r.d,flew:r.flew,places:PASTPLACES[r.d]&&!(days[r.d]&&days[r.d].edited)?[PASTPLACES[r.d]]:[],ev:[]};
   for(const e of log){const d=e.t.slice(0,10);const x=D[d]||(D[d]={d,flew:e.flew,places:[],ev:[]});if((RANK[e.flew]||0)>(RANK[x.flew]||0))x.flew=e.flew;if(e.place&&!x.places.includes(e.place))x.places.push(e.place);x.ev.push(e)}
   const rows=Object.values(D).filter(r=>r.d>=STATS_FROM&&!(days[r.d]&&days[r.d].deleted&&!r.ev.length)).sort((a,b)=>a.d<b.d?1:-1);const flown=rows.filter(r=>r.flew==='yes');const mon=nowLocal().slice(0,7);
-  $('stats').innerHTML+=`<div><b>${flown.length}</b><span class="mute">ימי טיסה מתועדים</span></div><div><b>${flown.filter(r=>r.d.startsWith(mon)).length}</b><span class="mute">ימי טיסה החודש</span></div><div><b>${rows.filter(r=>r.flew==='wx').length}</b><span class="mute">ימים שבוטלו בגלל מזג אוויר</span></div>`;
   $('logSum').textContent='כל ימי הטיסה ('+rows.length+')';
-  $('logTable').innerHTML=rows.length?`<table class="log"><tr><th>יום</th><th>איפה</th><th>בפועל</th><th>תחזית · רוח/משבים</th></tr>${rows.map(r=>{const ev=r.ev.filter(e=>e.L!=null);const L=ev.length?Math.max(...ev.map(e=>e.L)):null;const g=ev.filter(e=>e.g!=null).map(e=>e.g);const w=ev.filter(e=>e.wa!=null).map(e=>e.wa);
-    return `<tr><td>${dayName(r.d)} ${esc(dmy(r.d))}${r.ev.length?' · <span dir="ltr">'+r.ev.map(e=>(e.approx?'~':'')+esc(e.t.slice(11,16))).join(', ')+'</span>':''}<br><button class="mini" data-edit="${r.d}">ערוך</button></td><td>${esc(r.places.join(', '))||'<span class="mute">אזור העבודה</span>'}${days[r.d]&&days[r.d].note?'<div class="mute" style="font-size:13px">'+esc(days[r.d].note)+'</div>':''}</td><td>${F[r.flew]||''}</td><td>${L==null?'<span class="mute">לא נרשמה תחזית</span>':TAG[L]+(w.length?' · '+f1(Math.max(...w))+'/'+f1(Math.max(...g)):'')}</td></tr>`}).join('')}</table>`:'<p class="mute">עוד אין דיווחים.</p>';
+  const nm=flown.filter(r=>r.d.startsWith(mon)).length,wx=rows.filter(r=>r.flew==='wx').length;
+  HERO.log=flown.length?{t:nm?(nm===1?'טסת יום אחד החודש':'טסת '+nm+' ימים החודש'):'עוד לא טסת החודש',s:'הטיסה האחרונה: '+dayName(flown[0].d)+' <span dir="ltr">'+dmy(flown[0].d)+'</span>'+(wx?'. '+(wx===1?'יום אחד בוטל':wx+' ימים בוטלו')+' בגלל מזג אוויר':'')}:{t:'יומן טיסות',s:'אחרי כל עבודה, סמן מה קרה בפועל'};if(curTab()==='log')hero();
+  $('logTable').innerHTML=rows.length?rows.map(r=>{const ev=r.ev.filter(e=>e.L!=null);const L=ev.length?Math.max(...ev.map(e=>e.L)):null;const g=ev.filter(e=>e.g!=null).map(e=>e.g);const w=ev.filter(e=>e.wa!=null).map(e=>e.wa);const ts=r.ev.map(e=>e.t.slice(11,16)).sort();
+    return `<div class="lrow"><div class="d"><b dir="ltr" style="text-align:right">${esc(dmy(r.d))}</b>${dayName(r.d)}</div><div><div class="p">${esc(r.places.join(', '))||'אזור העבודה'}</div><div class="s"><b style="color:var(--${r.flew==='yes'?'go':r.flew==='wx'?'no':'mute'})">${F[r.flew]||''}</b>${ts.length?', <span dir="ltr">'+(ts.length>1&&ts[0]!==ts[ts.length-1]?ts[0]+'–'+ts[ts.length-1]:ts[0])+'</span>':''}</div>${L==null?'':`<div class="s">התחזית אמרה: ${TAG[L]}${w.length&&g.length?', רוח '+f1(Math.max(...w))+' ומשבים '+f1(Math.max(...g))+' קמ״ש':''}</div>`}${days[r.d]&&days[r.d].note?'<div class="s">'+esc(days[r.d].note)+'</div>':''}</div><button data-edit="${r.d}">ערוך</button></div>`}).join(''):'<p class="mute">עוד אין דיווחים.</p>';
 }
 let filling=false;
 async function fillMissing(){ // backfill the forecast for reports saved without one (no signal, forecast not loaded yet)
@@ -513,7 +578,7 @@ async function addLog(flew){
   const now=nowLocal();let h=null;if(data&&!here){const {hours}=build(data.raw);h=hours.find(x=>x.t.slice(0,13)===now.slice(0,13))}
   log.push({t:now,place:P.name,lat:P.lat,lon:P.lon,flew,L:h?h.L:null,wa:h?h.wa:null,g:h?h.g:null,p:h?h.p:null});
   store.set('log',log);if(!h)setTimeout(fillMissing,500);try{if(flew!=='other'){const d=now.slice(0,10);const r=CAL.find(x=>x.d===d);if(!r)CAL.push({d,flew});else if(flew==='yes')r.flew='yes';CAL.sort((a,b)=>a.d<b.d?-1:1);store.set('cal4',CAL);renderCal()}}catch(e){}
-  renderLog();toast('נשמר: '+P.name+(here?'':' (המקום שבחרת למעלה)')+'. אפשר לתקן ב"ערוך"');
+  renderLog();toast('נשמר: '+P.name+(here?'':' (המקום שנבחר בתחזית)')+'. אפשר לתקן ב"ערוך"');
 }
 
 /* ---------- edit a flight day ---------- */
@@ -570,7 +635,7 @@ async function geocode(q){
     const j=await r.json();return (j.results||[]).map(x=>({name:x.name+(x.admin1?', '+x.admin1:''),lat:+x.latitude.toFixed(4),lon:+x.longitude.toFixed(4)}))}catch(e){return []}
 }
 function choose(p){cur=p;store.set('cur',cur);if(!places.some(x=>x.lat===p.lat&&x.lon===p.lon)){places.unshift(p);places=places.slice(0,12);store.set('places',places)}
-  $('results').innerHTML='';$('q').value='';data=null;openHour=null;selDay=null;render();load();if(map)drawMap()}
+  $('results').innerHTML='';$('q').value='';data=null;openHour=null;selDay=null;placeOpen(false);render();load();if(map)drawMap();if(curTab()!=='wx')location.hash=''}
 
 /* ---------- calibration ---------- */
 function parseDate(s){const m=s.match(/(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?/);if(!m)return null;let y=m[3]?+m[3]:+nowLocal().slice(0,4);if(y<100)y+=2000;return `${y}-${pad(+m[2])}-${pad(+m[1])}`}
@@ -604,12 +669,13 @@ async function calibrate(){
   window._sugg=null;
   if(okG.length>=3){const q=a=>a[Math.min(a.length-1,Math.floor(a.length*0.9))];const gW=Math.round(q(okG)*2)/2,wW=Math.round(q(okW)*2)/2;
     const gN=Math.min(gW+2,9),wN=Math.min(wW+2,7.5),gW2=Math.min(gW,gN-1.5),wW2=Math.min(wW,wN-1.5);window._sugg={gustW:gW2,gustN:gN,windW:wW2,windN:wN};
-    sug=`<p><b>מה זה אומר:</b> ב-9 מכל 10 ימים שטסת, המשבים הטיפוסיים באזור היו עד ${gW} מ/ש (${Math.round(gW*3.6)} קמ״ש). לכן ההצעה: זהירות מ-${gW2} מ/ש, לא לטוס מ-${gN} מ/ש. ההצעה לעולם לא עוברת 9 מ/ש, כדי להישאר רחוק מהתראת הרוח של הרחפן. <button id="applySugg" class="pri">החל את ההצעה</button></p>`}
-  out.innerHTML=sug+`<div class="scroll"><table class="log"><tr><th>יום</th><th>בפועל</th><th>משבים טיפוסיים</th><th>טווח ביום</th><th>רוח עד ${S.alt} מ׳</th><th>גשם</th></tr>${rows.map(r=>`<tr><td>${esc(dmy(r.d))}</td><td>${F[r.flew]}</td>${r.err?`<td colspan="4" class="err">${esc(r.err)}</td>`:`<td>${f1(r.g)}</td><td dir="ltr">${f1(r.gMin)}–${f1(r.gMax)}</td><td>${f1(r.wa)}</td><td>${r.p.toFixed(1)}</td>`}</tr>`).join('')}</table></div><p class="mute">במ/ש. "טיפוסי" = החציון של 7 נקודות באזור בשעות העבודה. מקור: Open-Meteo, תחזיות היסטוריות.</p>`;
+    sug=`<p><b>מה זה אומר:</b> ב-9 מכל 10 ימים שטסת, המשבים הטיפוסיים באזור היו עד ${f1(gW)} קמ״ש. לכן ההצעה: זהירות מ-${f1(gW2)} קמ״ש, לא לטוס מ-${f1(gN)} קמ״ש. ההצעה לעולם לא עוברת ${f1(9)} קמ״ש, כדי להישאר רחוק מהתראת הרוח של הרחפן. <button id="applySugg" class="pri">החל את ההצעה</button></p>`}
+  out.innerHTML=sug+`<div class="scroll"><table class="log"><tr><th>יום</th><th>בפועל</th><th>משבים טיפוסיים</th><th>טווח ביום</th><th>רוח עד ${S.alt} מ׳</th><th>גשם</th></tr>${rows.map(r=>`<tr><td>${esc(dmy(r.d))}</td><td>${F[r.flew]}</td>${r.err?`<td colspan="4" class="err">${esc(r.err)}</td>`:`<td>${f1(r.g)}</td><td dir="ltr">${f1(r.gMin)}–${f1(r.gMax)}</td><td>${f1(r.wa)}</td><td>${r.p.toFixed(1)}</td>`}</tr>`).join('')}</table></div><p class="mute">בקמ״ש. "טיפוסי" = החציון של 7 נקודות באזור בשעות העבודה. מקור: Open-Meteo, תחזיות היסטוריות.</p>`;
 }
 
 /* ---------- settings ---------- */
-function renderSet(){$('setGrid').innerHTML=Object.keys(DEF).map(k=>`<div><label for="s_${k}">${SET_LABEL[k]}${/^(wind|gust)/.test(k)?' ≈ '+Math.round(S[k]*3.6)+' קמ״ש':''}</label><input id="s_${k}" data-k="${k}" type="number" inputmode="decimal" step="0.1" value="${S[k]}"></div>`).join('')}
+const isSp=k=>/^(wind|gust)/.test(k); // stored in m/s, edited in km/h
+function renderSet(){$('setGrid').innerHTML=Object.keys(DEF).map(k=>`<div><label for="s_${k}">${SET_LABEL[k]}</label><input id="s_${k}" data-k="${k}" type="number" inputmode="decimal" step="${isSp(k)?1:0.1}" value="${isSp(k)?f1(S[k]):S[k]}"></div>`).join('')}
 
 /* ---------- events ---------- */
 $('searchForm').addEventListener('submit',async e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;$('results').innerHTML='<p class="mute">מחפש…</p>';
@@ -618,7 +684,7 @@ $('results').addEventListener('click',e=>{const b=e.target.closest('[data-r]');i
 $('gpsBtn').addEventListener('click',()=>{if(!navigator.geolocation){toast('המכשיר לא מאפשר מיקום');return}toast('מאתר מיקום…');
   navigator.geolocation.getCurrentPosition(p=>choose({name:'המיקום שלי',lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4)}),()=>toast('לא התקבלה הרשאת מיקום'),{timeout:15000})});
 $('saved').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){places.splice(+d.dataset.del,1);store.set('places',places);render();return}
-  const b=e.target.closest('[data-i]');if(b){cur=places[+b.dataset.i];store.set('cur',cur);data=null;selDay=null;openHour=null;load();if(map)drawMap()}});
+  const b=e.target.closest('[data-i]');if(b){cur=places[+b.dataset.i];store.set('cur',cur);data=null;selDay=null;openHour=null;placeOpen(false);render();load();if(map)drawMap()}});
 $('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){selDay=b.dataset.d;openHour=null;render()}});
 $('hours').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){openHour=openHour===b.dataset.t?null:b.dataset.t;render()}});
 document.querySelectorAll('[data-flew]').forEach(b=>b.addEventListener('click',()=>addLog(b.dataset.flew)));
@@ -626,13 +692,17 @@ $('copyLog').addEventListener('click',async()=>{try{await navigator.clipboard.wr
 $('clearLog').addEventListener('click',()=>{if($('clearLog').dataset.sure){log=[];store.set('log',log);renderLog();$('clearLog').textContent='מחק יומן';delete $('clearLog').dataset.sure}else{$('clearLog').dataset.sure=1;$('clearLog').textContent='בטוח? לחץ שוב'}});
 $('calRun').addEventListener('click',calibrate);
 $('calOut').addEventListener('click',e=>{if(e.target.id==='applySugg'&&window._sugg){Object.assign(S,window._sugg);store.set('set',S);renderSet();render();if(mData){mData.fc=null;drawMap()}toast('הספים עודכנו לפי הימים שלך')}});
-$('setGrid').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const v=parseFloat(e.target.value);if(!isNaN(v)){S[k]=v;store.set('set',S);render();if(mData){mData.fc=null;drawMap()}const l=e.target.previousElementSibling;if(/^(wind|gust)/.test(k))l.textContent=SET_LABEL[k]+' ≈ '+Math.round(v*3.6)+' קמ״ש'}});
+$('setGrid').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const v=parseFloat(e.target.value);if(!isNaN(v)){S[k]=isSp(k)?v/3.6:v;store.set('set',S);render();if(mData){mData.fc=null;drawMap()}}});
 $('resetSet').addEventListener('click',()=>{S=Object.assign({},DEF);store.set('set',{});renderSet();render();if(mData){mData.fc=null;drawMap()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur)load()});
 
 /* ---------- wind map ---------- */
 const HOME=[[32.70,35.42],[33.30,35.85]]; // Kinneret, southern Golan to Ein Zivan, Katzrin, Rosh Pina, Hula Valley, Kiryat Shmona
-let mPending=null,mMode='wind';let map=null,mLayer=null,mData=null,mIdx=0,mKey='',mTimer=null,selMk=null;
+let mPending=null,mRoute=null,mMode='wind';
+function mapShown(){ // the map is built the first time its screen opens; a hidden map has no size
+  if(!map){try{initMap()}catch(e){$('mapStat').textContent='המפה לא נטענה'}}else map.invalidateSize();
+  if(map&&mRoute){const a=mRoute;mRoute=null;drawRoute(...a)}}
+let map=null,mLayer=null,mData=null,mIdx=0,mKey='',mTimer=null,selMk=null;
 function initMap(){
   if(!window.L){$('mapStat').textContent='המפה לא נטענה – בדוק חיבור';return}
   map=L.map('map',{zoomControl:true,attributionControl:true}).fitBounds(HOME);
@@ -649,7 +719,7 @@ function initMap(){
 function gridPts(){const b=map.getBounds(),n=map.getSize().x<500?5:7,m=Math.round(n*map.getSize().y/map.getSize().x)||5,pts=[];
   for(let i=0;i<m;i++)for(let j=0;j<n;j++){pts.push([+(b.getSouth()+(i+.5)*(b.getNorth()-b.getSouth())/m).toFixed(3),+(b.getWest()+(j+.5)*(b.getEast()-b.getWest())/n).toFixed(3)])}return {pts,n,m}}
 async function loadMap(){
-  if(!map)return;const G=gridPts(),pts=G.pts;const key=pts.map(p=>p.join(',')).join(';');if(key===mKey&&mData)return drawMap();
+  if(!map||!$('map').clientWidth)return;const G=gridPts(),pts=G.pts;const key=pts.map(p=>p.join(',')).join(';');if(key===mKey&&mData)return drawMap();
   $('mapStat').textContent='טוען…';
   const u='https://api.open-meteo.com/v1/forecast?latitude='+pts.map(p=>p[0]).join(',')+'&longitude='+pts.map(p=>p[1]).join(',')+'&hourly='+HV.join(',')+'&daily=sunrise,sunset&models='+MODELS.map(m=>m.id).join(',')+'&timezone=Asia%2FJerusalem&forecast_days=7&wind_speed_unit=ms';
   try{const r=await omFetch(u);if(!r.ok)throw 0;let j=await r.json();if(!Array.isArray(j))j=[j];mData={pts,n:G.n,m:G.m,j};mKey=key;wf.cur=null;
@@ -678,7 +748,7 @@ function wfAt(lat,lon,V){ // bilinear on the regular grid (rows south->north, co
   const q=[[i0,j0,(1-ty)*(1-tx)],[i0,j1,(1-ty)*tx],[i1,j0,ty*(1-tx)],[i1,j1,ty*tx]];let g=0,wv=0,u=0,v=0,sw=0;
   q.forEach(([i,j,c])=>{const o=V[i*n+j];if(!o||!c)return;g+=o.g*c;wv+=o.w*c;u+=o.u*c;v+=o.v*c;sw+=c});
   if(!sw)return null;const near=V[Math.round(fy)*n+Math.round(fx)];return {g:g/sw,w:wv/sw,u:u/sw,v:v/sw,L:near?near.L:null,p:near&&near.p,pp:near&&near.pp}}
-function wfSize(){const box=$('map').parentNode,r=window.devicePixelRatio>1?2:1;['wField','wPart'].forEach(id=>{const c=$(id);c.width=box.clientWidth*r;c.height=box.clientHeight*r});wf.dpr=r}
+function wfSize(){const box=$('map').parentNode;if(!box.clientWidth)return;const r=window.devicePixelRatio>1?2:1;['wField','wPart'].forEach(id=>{const c=$(id);c.width=box.clientWidth*r;c.height=box.clientHeight*r});wf.dpr=r}
 function wfDraw(){const c=$('wField'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
   if(!map||!mData||!mData.fc||mMode!=='wind'||wf.hide)return;const V=wfVals();if(!V)return;
   const S2=6,W=Math.ceil(c.width/wf.dpr/S2),H=Math.ceil(c.height/wf.dpr/S2);const off=wf.off||(wf.off=document.createElement('canvas'));off.width=W;off.height=H;
@@ -707,11 +777,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wpReset()}
 if('IntersectionObserver' in window)new IntersectionObserver(es=>es.forEach(e=>{wf.vis=e.isIntersecting;if(!wf.vis)wpReset()})).observe($('mapCard'));
 function mapPop(ll){
   if(!mData||!mData.fc)return;const t=mData.j[0].hourly.time[mIdx],o=wfAt(ll.lat,ll.lng,wf.to);
-  const col=['#1f9d55','#c98a00','#d23b2f'],txt=['טוב לטוס','זהירות','לא לטוס'];let body='';
+  const col=['#1e7f4f','#8a5a00','#b3261e'],txt=['טוב לטוס','זהירות','לא לטוס'];let body='';
   if(!o)body='<div>אין נתונים לנקודה הזו</div>';
   else if(mMode==='rain')body=`<div>סיכוי לגשם: <b dir="ltr">${o.pp!=null?Math.round(o.pp)+'%':'–'}</b></div><div>כמות: <b dir="ltr">${o.p!=null?o.p.toFixed(1)+' mm':'–'}</b></div>`;
   else{const dir=(Math.atan2(-o.u,-o.v)*180/Math.PI+360)%360;
-    body=`<div>משבים: <b><span dir="ltr">${f1(o.g)}</span> מ/ש</b> <span class="mute">(<span dir="ltr">${Math.round(o.g*3.6)}</span> קמ״ש)</span></div><div>רוח עד ${S.alt} מ׳: <b><span dir="ltr">${f1(o.w)}</span> מ/ש</b></div><div>נושבת מ${dirName(dir)}</div>`+(o.L!=null?`<div style="color:${col[o.L]};font-weight:800">${txt[o.L]}</div>`:'')}
+    body=`<div>משבים: <b><span dir="ltr">${f1(o.g)}</span> קמ״ש</b></div><div>רוח עד ${S.alt} מ׳: <b><span dir="ltr">${f1(o.w)}</span> קמ״ש</b></div><div>נושבת מ${dirName(dir)}</div>`+(o.L!=null?`<div style="color:${col[o.L]};font-weight:800">${txt[o.L]}</div>`:'')}
   const el=document.createElement('div');el.className='mpop';el.innerHTML=`<div class="mute" dir="ltr" style="text-align:right">${$('mapTime').textContent}</div>${body}<button type="button" class="pri" id="popFull">תחזית מלאה לנקודה</button>`;
   el.querySelector('#popFull').addEventListener('click',()=>{const p={name:'נקודה במפה '+ll.lat.toFixed(3)+', '+ll.lng.toFixed(3),lat:+ll.lat.toFixed(4),lon:+ll.lng.toFixed(4)};map.closePopup();choose(p);toast('נבחר מיקום מהמפה')});
   L.popup({maxWidth:240,autoPanPadding:[20,20]}).setLatLng(ll).setContent(el).openOn(map)}
@@ -722,14 +792,14 @@ function drawMap(){
   if(!mData.fc){mData.fc=mData.j.map(r=>{const m={};build(r).hours.forEach(h=>m[h.t]=h);return m});wf.cur=null}
   if(wf.cur!==t||!wf.to){const nv=hourVals(t);wf.from=wf.to&&wf.cur!=null&&mData.pts.length===wf.to.length?wfVals():null;wf.to=nv;wf.t0=performance.now();wf.cur=t}
   $('gLeg').style.display=mMode==='wind'?'':'none';$('mapFlow').style.display=mMode==='wind'?'':'none';
-  $('mapDesc').textContent=mMode==='wind'?'הצבע הוא עוצמת המשבים בגובה הטיסה שלך, והקווים הזורמים מראים לאן נושבת הרוח. המספרים הם המשבים במ/ש, והמסגרת שלהם בצבע הפסיקה (ירוק, כתום, אדום). לחץ בכל מקום במפה כדי לראות את הערכים שם.':'העיגולים מראים סיכוי לגשם וכמות צפויה בשעה, בצבע הפסיקה שלך. לחץ בכל מקום במפה כדי לראות את הערכים שם.';
-  if(mMode==='rain'){$('legAlt').textContent='מספר = סיכוי לגשם, mm = כמות צפויה בשעה';mData.fc.forEach((F,k)=>{const h=F[t];if(!h)return;const L0=judge({p:h.p,pp:h.pp}).L;const col=['#1f9d55','#c98a00','#d23b2f'][L0];const r=14+Math.min(14,(h.p||0)*10);
+  $('mapDesc').textContent=mMode==='wind'?'הצבע הוא עוצמת המשבים בגובה הטיסה שלך, והקווים הזורמים מראים לאן נושבת הרוח. המספרים הם המשבים בקמ״ש, והמסגרת שלהם בצבע הפסיקה (ירוק, כתום, אדום). לחץ בכל מקום במפה כדי לראות את הערכים שם.':'העיגולים מראים סיכוי לגשם וכמות צפויה בשעה, בצבע הפסיקה שלך. לחץ בכל מקום במפה כדי לראות את הערכים שם.';
+  if(mMode==='rain'){$('legAlt').textContent='מספר = סיכוי לגשם, mm = כמות צפויה בשעה';mData.fc.forEach((F,k)=>{const h=F[t];if(!h)return;const L0=judge({p:h.p,pp:h.pp}).L;const col=['#1e7f4f','#8a5a00','#b3261e'][L0];const r=14+Math.min(14,(h.p||0)*10);
     const html=`<div class="warr"><span style="width:${r}px;height:${r}px;border-radius:50%;background:${col};border:2px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.35);display:block"></span><span dir="ltr">${h.pp!=null?Math.round(h.pp)+'%':''}${h.p>=0.1?' '+h.p.toFixed(1)+'mm':''}</span></div>`;
     L.marker(mData.pts[k],{icon:L.divIcon({html,className:'',iconSize:[60,46],iconAnchor:[30,23]}),interactive:false,keyboard:false}).addTo(mLayer)})}
   else{const n=mData.n;wf.to.forEach((o,k)=>{if(!o)return;const i=Math.floor(k/n),j=k%n;if((i+j)%2)return; // every other point, so the colours stay visible
-    const col=['#1f9d55','#c98a00','#d23b2f'][o.L];
+    const col=['#1e7f4f','#8a5a00','#b3261e'][o.L];
     L.marker(mData.pts[k],{icon:L.divIcon({html:`<div class="glab" dir="ltr" style="border-color:${col}">${f1(o.g)}</div>`,className:'',iconSize:[40,22],iconAnchor:[20,11]}),interactive:false,keyboard:false}).addTo(mLayer)})}
-  if(cur){if(selMk)selMk.remove();selMk=L.circleMarker([cur.lat,cur.lon],{radius:8,color:'#2b7fd4',weight:3,fillOpacity:.3,interactive:false}).addTo(mLayer)}
+  if(cur){if(selMk)selMk.remove();selMk=L.circleMarker([cur.lat,cur.lon],{radius:8,color:'#0f5fa8',weight:3,fillOpacity:.3,interactive:false}).addTo(mLayer)}
   wfDraw();if(mMode!=='wind')wpReset();
 }
 let mPlay=null;
@@ -738,7 +808,7 @@ $('mapPlay').addEventListener('click',()=>{if(mPlay)return playStop();if(!mData)
   $('mapPlay').textContent='⏸ עצור';$('mapPlay').setAttribute('aria-label','עצור מעבר שעות');
   mPlay=setInterval(()=>{if(mIdx>=+$('mapSlider').max)return playStop();mIdx++;$('mapSlider').value=mIdx;drawMap()},1300)});
 const mStep=d=>{playStop();if(!mData)return;mIdx=Math.max(0,Math.min(+$('mapSlider').max,mIdx+d));$('mapSlider').value=mIdx;drawMap()};
-$('mapMode').addEventListener('click',()=>{mMode=mMode==='wind'?'rain':'wind';$('mapMode').textContent=mMode==='wind'?'הצג גשם':'הצג רוחות';$('mapTitle').textContent=mMode==='wind'?'מפת רוחות':'מפת גשם';if(map)map.closePopup();drawMap()});
+$('mapMode').addEventListener('click',()=>{mMode=mMode==='wind'?'rain':'wind';$('mapMode').textContent=mMode==='wind'?'הצג גשם':'הצג רוחות';$('mapTitle').textContent=HERO.map.t=mMode==='wind'?'מפת רוחות':'מפת גשם';hero();if(map)map.closePopup();drawMap()});
 $('mapFlow').addEventListener('click',()=>{wf.flow=!wf.flow;$('mapFlow').textContent=wf.flow?'זרימה: פועלת':'זרימה: כבויה';$('mapFlow').setAttribute('aria-pressed',wf.flow);wpReset()});
 $('mapHome').addEventListener('click',()=>map&&map.fitBounds(HOME));
 $('mapSlider').addEventListener('input',e=>{playStop();mIdx=+e.target.value;drawMap()});
@@ -754,8 +824,8 @@ function dayCompare(fc,day){
     const pp=Math.max(0,...H.map(h=>h.pp??0)),mm=H.reduce((a,h)=>a+(h.p||0),0)/fc.length,g=Math.max(0,...H.map(h=>h.g??0));
     return {d,pct:Math.round((good+ok*0.5)/n*100),good:Math.round(good/n*100),pp,mm,g}});
   const best=rows.slice().sort((a,b)=>b.pct-a.pct)[0];
-  return `<h2 style="margin-top:16px">השוואת ימים לתחנות האלה</h2><p class="mute" style="margin-top:0">לכל יום: כמה משעות העבודה בכל התחנות יחד מתאימות לטיסה, הסיכוי המרבי לגשם בשעה כלשהי (חציון של המודלים), כמות הגשם הממוצעת לתחנה, והמשב החזק ביותר.</p>
-  <div class="scroll"><table class="log"><tr><th>יום</th><th>שעות טובות</th><th>סיכוי גשם מרבי</th><th>גשם</th><th>משב מרבי</th></tr>${rows.map(r=>`<tr style="${r.d===day?'font-weight:800;':''}${r===best?'background:var(--go-bg)':''}"><td>${r.d===now?'היום':dayName(r.d)} ${dmy(r.d)}${r.d===day?' (נבחר)':''}</td><td>${r.good}%${r.pct>r.good?' <span class="mute">+זהירות</span>':''}</td><td>${Math.round(r.pp)}%</td><td>${r.mm.toFixed(1)} מ״מ</td><td>${r.g.toFixed(1)} מ/ש</td></tr>`).join('')}</table></div>
+  return `<h2>השוואת ימים לתחנות האלה</h2><p class="mute" style="margin-top:0">לכל יום: כמה משעות העבודה בכל התחנות יחד מתאימות לטיסה, הסיכוי המרבי לגשם בשעה כלשהי (חציון של המודלים), כמות הגשם הממוצעת לתחנה, והמשב החזק ביותר.</p>
+  <div class="scroll"><table class="log"><tr><th>יום</th><th>שעות טובות</th><th>סיכוי גשם מרבי</th><th>גשם</th><th>משב מרבי</th></tr>${rows.map(r=>`<tr style="${r.d===day?'font-weight:800;':''}${r===best?'background:var(--go-bg)':''}"><td>${r.d===now?'היום':dayName(r.d)} ${dmy(r.d)}${r.d===day?' (נבחר)':''}</td><td>${r.good}%${r.pct>r.good?' <span class="mute">+זהירות</span>':''}</td><td>${Math.round(r.pp)}%</td><td>${r.mm.toFixed(1)} מ״מ</td><td>${f1(r.g)} קמ״ש</td></tr>`).join('')}</table></div>
   <p class="mute">הירוק הוא היום הטוב ביותר לפי הספים שלך. אפליקציות מזג אוויר בטלפון מציגות בדרך כלל סיכוי גשם לכל היממה, כולל לילה, ולפי מודל אחד בלבד. לכן המספר שם יכול להיות שונה מהמספר כאן.</p>`;
 }
 const GEO={};let lastStops=[];const STAY=store.get('stay',{});const MINS=Array.from({length:24},(_,i)=>(i+1)*5);
@@ -807,42 +877,45 @@ async function planDay(){
   const {m:M,km:KM,est,src}=await driveMatrix([FROM,...stops,HOMEPT]);
   const day=$('planDay').value,start=(FROM!==HOMEPT&&day===nowLocal().slice(0,10))?mins(nowLocal().slice(11,16)):mins($('planStart').value||'07:30'),stay=stops.map(p=>p.stay);
   lastStops=stops;const r=optimise(stops.length,M,fc,start,stay,day,first);
-  const col=['var(--go)','var(--wa)','var(--no)','#7a8794'];const lab=['טוב לטוס','זהירות','לא לטוס','אחרי שעות האור'];
+  const col=['var(--go)','var(--wa)','var(--no)','#5b6873'];const lab=['טוב לטוס','זהירות','לא לטוס','אחרי שעות האור'];
   const bestDay=k=>{const f=fc[k-1];const c={};f.hours.filter(h=>h.day).forEach(h=>{c[h.d]=(c[h.d]||0)+(h.L===0?1:h.L===1?0.5:0)});const e=Object.entries(c).filter(([d])=>d!==day).sort((a,b)=>b[1]-a[1])[0];return e&&e[1]?dayName(e[0])+' '+dmy(e[0])+' (כ-'+Math.round(e[1])+' שעות טיסה)':null};
   const ord=r.o.map(k=>stops[k-1]);const gm='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+FROM.lat+','+FROM.lon+'&destination='+HOMEPT.lat+','+HOMEPT.lon+'&waypoints='+encodeURIComponent(ord.map(p=>p.lat+','+p.lon).join('|'));
   const bad=r.steps.filter(s=>s.L>=2).length;
   let totKm=0,prv=0;for(const k of r.o){totKm+=KM[prv][k];prv=k}totKm+=KM[prv][KM.length-1];
-  out.innerHTML=`<p class="big" style="margin:12px 0 4px">${bad?bad+' נקודות בלי חלון טיסה ביום הזה':'כל הנקודות בחלון טיסה'}</p>
-   <p class="mute" style="margin:0 0 8px">יציאה מ${esc(FROM===HOMEPT?'חוקוק':FROM.name)} ב-<span dir="ltr">${hm(start)}</span>${first?' · תחנה ראשונה לפי בחירתך':''} · חזרה לחוקוק בערך <span dir="ltr">${hm(r.end)}</span> · נסיעה כוללת ${Math.round(r.steps.reduce((a,s)=>a+s.drv,0)+r.back)} דק׳ · <b>${est?'כ-':''}${Math.round(totKm)} ק״מ</b></p>
-   ${r.steps.map((s,i)=>{const p=stops[s.k-1];const bd=s.L>=2?bestDay(s.k):null;return `<div class="drive">נסיעה ${Math.round(s.drv)} דק׳ · ${Math.round(KM[i?r.o[i-1]:0][s.k])} ק״מ${s.wait?' · המתנה '+s.wait+' דק׳ לחלון טוב יותר':''}</div>
-   <div class="stop"><span class="n" style="background:${col[s.L]}">${i+1}</span><div><div><span class="when" dir="ltr">${hm(s.arr)}–${hm(s.arr+p.stay)}</span> · <b>${esc(p.q)}</b></div>
-   <div class="mute">${lab[s.L]}${s.hr?' · רוח '+f1(s.hr.wa)+' · משבים '+f1(s.hr.g)+' מ/ש'+(s.hr.p?' · גשם '+s.hr.p.toFixed(1):''):''}${s.hr&&s.hr.dis?' · המודלים חלוקים':''}</div>
+  const tdy=nowLocal().slice(0,10),nS=r.steps.length;HERO.route={t:(nS===1?'תחנה אחת':nS+' תחנות')+' '+(day===tdy?'היום':'ביום '+dayName(day)),s:'חזרה לחוקוק בערך ב־<span dir="ltr">'+hm(r.end)+'</span>'};
+  store.set('lastplan',{day,stops:r.steps.map(s=>({q:stops[s.k-1].q,arr:s.arr,end:s.arr+stops[s.k-1].stay,L:s.L}))});nextStop();hero();$('planForm').open=false;
+  out.innerHTML=`<p class="big" style="margin:0 0 4px">${bad?(bad===1?'נקודה אחת':bad+' נקודות')+' בלי חלון טיסה ביום הזה':'כל הנקודות בחלון טיסה'}</p>
+   <p class="mute" style="margin:0 0 12px">יציאה מ${esc(FROM===HOMEPT?'חוקוק':FROM.name)} ב-<span dir="ltr">${hm(start)}</span>${first?', תחנה ראשונה לפי בחירתך':''}. נסיעה כוללת ${Math.round(r.steps.reduce((a,s)=>a+s.drv,0)+r.back)} דק׳, <b>${est?'כ-':''}${Math.round(totKm)} ק״מ</b>.</p>
+   <a class="btnlink go" href="https://waze.com/ul?ll=${ord[0].lat},${ord[0].lon}&navigate=yes" target="_blank" rel="noopener">נווט לתחנה הראשונה</a>
+   <div class="stops">${r.steps.map((s,i)=>{const p=stops[s.k-1];const bd=s.L>=2?bestDay(s.k):null;return `<div class="drive">נסיעה ${Math.round(s.drv)} דק׳, ${Math.round(KM[i?r.o[i-1]:0][s.k])} ק״מ${s.wait?'. המתנה '+s.wait+' דק׳ לחלון טוב יותר':''}</div>
+   <div class="stop"><span class="when" dir="ltr">${hm(s.arr)}</span><span class="n" style="background:${col[s.L]}">${i+1}</span><div><b class="nm">${esc(p.q)}</b>
+   <div class="st1" style="color:${col[s.L]}">${lab[s.L]}${s.hr?', משבים '+f1(s.hr.g)+' קמ״ש'+(s.hr.p?', גשם '+s.hr.p.toFixed(1)+' מ״מ':''):''}${s.hr&&s.hr.dis?' <span class="dis">חלוקים</span>':''}</div>
    ${bd?`<div style="color:var(--no)">יום טוב יותר לנקודה הזו: ${esc(bd)}</div>`:''}
-   <div class="row" style="margin-top:4px"><label style="display:flex;align-items:center;gap:6px">דקות עבודה<select dir="ltr" style="width:90px;text-align:center" data-stay="${s.k-1}">${MINS.map(v=>`<option${v===p.stay?' selected':''}>${v}</option>`).join('')}</select></label><a class="btnlink" href="https://waze.com/ul?ll=${p.lat},${p.lon}&navigate=yes" target="_blank" rel="noopener">Waze</a><button data-cancel="${s.k-1}">בוטל / בוצע</button></div></div></div>`}).join('')}
-   <div class="drive">נסיעה ${Math.round(r.back)} דק׳ · ${Math.round(KM[r.o[r.o.length-1]][KM.length-1])} ק״מ חזרה לחוקוק</div>
-   ${dayCompare(fc,day)}
-   <div class="row" style="margin-top:10px"><a class="btnlink" href="${gm}" target="_blank" rel="noopener">פתח את כל המסלול ב-Google Maps</a></div>
-   <p class="mute">המסלול מסומן גם במפת הרוחות, והמפה עברה ליום ולשעה של התחנה הראשונה. ${src}. הסידור לוקח בחשבון גם נסיעה וגם מזג אוויר: נקודה שבה צפוי "לא לטוס" נדחית לשעה טובה יותר אם אפשר. שעת ההגעה משוערת.</p>`;
+   <div class="row"><a class="btnlink" href="https://waze.com/ul?ll=${p.lat},${p.lon}&navigate=yes" target="_blank" rel="noopener">Waze</a><select dir="ltr" aria-label="דקות עבודה ב${esc(p.q)}" data-stay="${s.k-1}">${MINS.map(v=>`<option value="${v}"${v===p.stay?' selected':''}>${v} דק׳</option>`).join('')}</select><button data-cancel="${s.k-1}">בוטל / בוצע</button></div></div></div>`}).join('')}
+   <div class="drive">נסיעה ${Math.round(r.back)} דק׳, ${Math.round(KM[r.o[r.o.length-1]][KM.length-1])} ק״מ חזרה לחוקוק</div></div>
+   <div class="row" style="margin-bottom:12px"><a class="btnlink" href="#map">הצג על מפת הרוחות</a><a class="btnlink" href="${gm}" target="_blank" rel="noopener">כל המסלול ב-Google Maps</a></div>
+   <section class="card">${dayCompare(fc,day)}
+   <p class="mute">${src}. הסידור לוקח בחשבון גם נסיעה וגם מזג אוויר: נקודה שבה צפוי "לא לטוס" נדחית לשעה טובה יותר אם אפשר. שעת ההגעה משוערת.</p></section>`;
 
   try{drawRoute(FROM,ord,r.steps,HOMEPT);mapToDay(day,Math.floor(r.steps[0].arr/60))}catch(e){}}
 $('planOut').addEventListener('click',e=>{const i=e.target.dataset.cancel;if(i==null)return;const st=lastStops[+i];if(!st)return;
   $('planIn').value=$('planIn').value.split('\n').filter(l=>{const t=l.trim();return !(t===st.q||t.startsWith(st.q+',')||t.startsWith(st.q+'،'))}).join('\n');fillFirst();store.set('plan',$('planIn').value);
-  if(!$('planIn').value.trim()){$('planOut').innerHTML='<p class="mute">אין עוד תחנות. סע הביתה לחוקוק.</p>';return}$('planRun').click()});
+  if(!$('planIn').value.trim()){$('planOut').innerHTML='';HERO.route={t:'סיימת להיום',s:'אין עוד תחנות. סע הביתה לחוקוק.'};store.set('lastplan',null);nextStop();hero();$('planForm').open=true;return}$('planRun').click()});
 $('planOut').addEventListener('change',e=>{const i=e.target.dataset.stay;if(i==null)return;const st=lastStops[+i];if(!st)return;STAY[st.q]=+e.target.value;store.set('stay',STAY);$('planRun').click()});
 
 /* planner -> map link */
 let rLayer=null;
 function mapToDay(day,hh){if(!mData){mPending=[day,hh];return}const t=mData.j[0].hourly.time;const i=t.findIndex(x=>x.slice(0,10)===day&&+x.slice(11,13)===hh);if(i>=0){mIdx=i;$('mapSlider').value=i;drawMap()}}
 async function drawRoute(from,ord,steps,home){
-  if(!map)return;if(rLayer)rLayer.remove();rLayer=L.layerGroup().addTo(map);const all=[from,...ord,home];
+  if(!map||curTab()!=='map'){mRoute=[from,ord,steps,home];return}if(rLayer)rLayer.remove();rLayer=L.layerGroup().addTo(map);const all=[from,...ord,home];
   let line=all.map(p=>[p.lat,p.lon]);
   try{const j=await (await fetch('https://router.project-osrm.org/route/v1/driving/'+all.map(p=>p.lon+','+p.lat).join(';')+'?overview=full&geometries=geojson')).json();
     if(j.code==='Ok')line=j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]])}catch(e){}
-  L.polyline(line,{color:'#2b7fd4',weight:4,opacity:.8}).addTo(rLayer);
-  const col=['#1f9d55','#c98a00','#d23b2f','#7a8794'];
-  ord.forEach((p,i)=>L.marker([p.lat,p.lon],{icon:L.divIcon({className:'',html:`<div style="width:26px;height:26px;border-radius:50%;background:${col[steps[i].L]};color:#fff;font:800 14px Heebo,sans-serif;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)">${i+1}</div>`,iconSize:[26,26],iconAnchor:[13,13]})}).addTo(rLayer));
+  L.polyline(line,{color:'#0f5fa8',weight:4,opacity:.8}).addTo(rLayer);
+  const col=['#1e7f4f','#8a5a00','#b3261e','#7a8794'];
+  ord.forEach((p,i)=>L.marker([p.lat,p.lon],{icon:L.divIcon({className:'',html:`<div style="width:26px;height:26px;border-radius:50%;background:${col[steps[i].L]};color:#fff;font:800 14px Assistant,sans-serif;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)">${i+1}</div>`,iconSize:[26,26],iconAnchor:[13,13]})}).addTo(rLayer));
   L.circleMarker([home.lat,home.lon],{radius:7,color:'#0b2a4a',weight:3,fillColor:'#fff',fillOpacity:1}).bindTooltip('חוקוק').addTo(rLayer);
-  if(from!==home)L.circleMarker([from.lat,from.lon],{radius:7,color:'#2b7fd4',weight:3,fillColor:'#fff',fillOpacity:1}).bindTooltip('התחלה').addTo(rLayer);
+  if(from!==home)L.circleMarker([from.lat,from.lon],{radius:7,color:'#0f5fa8',weight:3,fillColor:'#fff',fillOpacity:1}).bindTooltip('התחלה').addTo(rLayer);
   map.fitBounds(L.latLngBounds(all.map(p=>[p.lat,p.lon])).pad(0.25));
 }
 $('planDay').addEventListener('change',()=>mapToDay($('planDay').value,Math.floor(mins($('planStart').value||'07:30')/60)));
@@ -853,13 +926,13 @@ $('planGps').addEventListener('click',()=>{if(!navigator.geolocation){toast('ה�
 $('planRun').addEventListener('click',()=>{$('planRun').disabled=true;planDay().finally(()=>$('planRun').disabled=false)});
 $('planIn').value=store.get('plan','');fillPlanDays();fillFirst();
 {const qp=new URLSearchParams(location.search);const st=qp.get('stops');if(st){$('planIn').value=st.split('|').map(x=>x.trim()).filter(Boolean).join('\n');store.set('plan',$('planIn').value);fillFirst();const d=qp.get('day');if(d&&[...$('planDay').options].some(o=>o.value===d))$('planDay').value=d;
-  try{history.replaceState(null,'',location.pathname+(qp.get('v')?'?v='+qp.get('v'):''))}catch(e){}setTimeout(()=>{$('planCard').scrollIntoView({behavior:'smooth'});$('planRun').click()},300)}}
+  try{history.replaceState(null,'',location.pathname+(qp.get('v')?'?v='+qp.get('v'):''))}catch(e){}setTimeout(()=>{location.hash='route';$('planRun').click()},300)}}
 $('planStay').innerHTML=MINS.map(v=>`<option${v===store.get('pstay',20)?' selected':''}>${v}</option>`).join('');$('planStay').addEventListener('change',()=>store.set('pstay',+$('planStay').value));
 {const o=[];for(let m=5*60;m<=14*60;m+=15)o.push(hm(m));$('planStart').innerHTML=o.map(t=>`<option value="${t}">${t}</option>`).join('');$('planStart').value=store.get('pstart','07:30');}
 $('planStart').addEventListener('change',()=>{store.set('pstart',$('planStart').value);mapToDay($('planDay').value,Math.floor(mins($('planStart').value)/60))});
 renderCal();
 renderSet();render();load();setTimeout(fillMissing,1500);
-try{initMap()}catch(e){$('mapStat').textContent='המפה לא נטענה'}
+addEventListener('hashchange',showTab);showTab();
 }
 </script>
 <script>
@@ -868,10 +941,6 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get=(k,d)=>{try{const v=localStorage.getItem('mt_'+k);return v?JSON.parse(v):d}catch(e){return d}};
 const put=(k,v)=>{try{localStorage.setItem('mt_'+k,JSON.stringify(v))}catch(e){}};
-function show(){const jam=location.hash==='#jam';$('jamPage').hidden=!jam;$('wxPage').hidden=jam;
-  document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',(a.getAttribute('href')==='#jam')===jam));
-  if(!jam)setTimeout(()=>window.dispatchEvent(new Event('resize')),50);window.scrollTo(0,0)}
-addEventListener('hashchange',show);show();
 const boxes=[...document.querySelectorAll('#preChk input')];
 function verdict(){const st=get('pre',{});boxes.forEach(b=>b.checked=!!st[b.dataset.k]);
   const n=boxes.filter(b=>b.checked).length,v=$('jamVerdict');
@@ -906,7 +975,7 @@ function frame(box,h,hint){box.innerHTML='';const svg=el('svg',{viewBox:`0 0 320
   const hold=(txt,fn)=>{const b=btn(txt,()=>{});const on=v=>e=>{e.preventDefault();fn(v)};b.addEventListener('pointerdown',on(true));['pointerup','pointerleave','pointercancel'].forEach(x=>b.addEventListener(x,on(false)));b.style.userSelect='none';return b};
   return {svg,st,btn,range,hold}}
 const S=(e,s)=>e.setAttribute('style',s);
-function ground(svg,y){el('rect',{x:0,y,width:320,height:200-y,style:'fill:light-dark(#cfe3c0,#1b2e1d)'},svg)}
+function ground(svg,y){el('rect',{x:0,y,width:320,height:200-y,style:'fill:#cfe3c0'},svg)}
 function droneSide(svg){const g=el('g',{},svg);el('line',{x1:-15,y1:-3,x2:15,y2:-3,style:'stroke:var(--ink);stroke-width:2.5'},g);
   el('ellipse',{cx:-15,cy:-6,rx:8,ry:1.8,style:'fill:var(--mute)'},g);el('ellipse',{cx:15,cy:-6,rx:8,ry:1.8,style:'fill:var(--mute)'},g);
   el('rect',{x:-8,y:-4,width:16,height:8,rx:3,style:'fill:var(--acc)'},g);el('circle',{cx:0,cy:6,r:2.5,style:'fill:var(--ink)'},g);return g}
@@ -915,14 +984,14 @@ function droneTop(svg,col){const g=el('g',{},svg);[[-9,-9],[9,-9],[-9,9],[9,9]].
 function pilot(svg,x,y){const g=el('g',{},svg);el('circle',{cx:x,cy:y-24,r:5,style:'fill:var(--ink)'},g);el('line',{x1:x,y1:y-19,x2:x,y2:y-7,style:'stroke:var(--ink);stroke-width:3'},g);
   el('line',{x1:x,y1:y-7,x2:x-4,y2:y,style:'stroke:var(--ink);stroke-width:2.5'},g);el('line',{x1:x,y1:y-7,x2:x+4,y2:y,style:'stroke:var(--ink);stroke-width:2.5'},g);el('rect',{x:x+1,y:y-17,width:8,height:5,rx:1,style:'fill:var(--mute)'},g);return g}
 function sat(svg,x,y){const g=el('g',{},svg);el('rect',{x:x-3,y:y-3,width:6,height:6,style:'fill:var(--ink)'},g);el('rect',{x:x-12,y:y-2,width:8,height:4,style:'fill:var(--acc)'},g);el('rect',{x:x+4,y:y-2,width:8,height:4,style:'fill:var(--acc)'},g);return g}
-function house(svg,x,y,w,h,col){el('rect',{x,y:y-h,width:w,height:h,style:'fill:'+(col||'light-dark(#f2e6d8,#3a3226)')+';stroke:var(--mute)'},svg);el('path',{d:`M${x-4} ${y-h} L${x+w/2} ${y-h-12} L${x+w+4} ${y-h}Z`,style:'fill:light-dark(#b5523b,#7a3a2a)'},svg)}
+function house(svg,x,y,w,h,col){el('rect',{x,y:y-h,width:w,height:h,style:'fill:'+(col||'#f2e6d8')+';stroke:var(--mute)'},svg);el('path',{d:`M${x-4} ${y-h} L${x+w/2} ${y-h-12} L${x+w+4} ${y-h}Z`,style:'fill:#b5523b'},svg)}
 function windArrows(svg,ys){return ys.map(y=>{const t=el('text',{x:0,y,style:'fill:var(--mute);opacity:.7'},svg);t.textContent='→ → →';return t})}
 const txt=(svg,x,y,s,st)=>{const t=el('text',{x,y,'text-anchor':'middle',style:'fill:var(--ink);'+(st||'')},svg);t.textContent=s;return t};
 const sims={};
 
 // 1. Jamming
 sims.jam=box=>{const {svg,st,btn}=frame(box,190,'לחץ "הפעל שיבוש", ואז "תקן ידנית נגד הרוח": כך נראית טיסה בלי GPS. הרחפן נשאר במקום רק כל עוד אתה מתקן בסטיקים.');ground(svg,170);
-  el('path',{d:'M215 171 Q265 118 322 171Z',style:'fill:light-dark(#b9d3a4,#223a24)'},svg);
+  el('path',{d:'M215 171 Q265 118 322 171Z',style:'fill:#b9d3a4'},svg);
   el('line',{x1:272,y1:140,x2:272,y2:104,style:'stroke:var(--mute);stroke-width:3'},svg);el('circle',{cx:272,cy:102,r:4,style:'fill:var(--no)'},svg);txt(svg,272,160,'משבש','font-size:10px');
   const waves=[0,1,2].map(()=>el('circle',{cx:272,cy:102,r:0,style:'fill:none;stroke:var(--no);stroke-width:2'},svg));
   const SP=[[45,16],[150,12],[250,18]];const lines=SP.map(([x,y])=>el('line',{x1:x,y1:y,style:'stroke:var(--go);stroke-width:1.5;stroke-dasharray:4 4'},svg));SP.forEach(([x,y])=>sat(svg,x,y));
@@ -942,8 +1011,8 @@ sims.jam=box=>{const {svg,st,btn}=frame(box,190,'לחץ "הפעל שיבוש", �
 
 // 2. Spoofing
 sims.spoof=box=>{const {svg,st,btn}=frame(box,200,'בספופינג הרחפן "בטוח" שהוא במקום אחר, ומתקן את עצמו לכיוון ההפוך מהשקר.');
-  el('rect',{x:0,y:0,width:320,height:200,style:'fill:light-dark(#dfeccf,#16261a)'},svg);
-  el('rect',{x:0,y:0,width:320,height:26,style:'fill:light-dark(#f4d7d3,#3a1a17)'},svg);txt(svg,160,17,'↑ לבנון (המיקום המזויף)','fill:var(--no)');
+  el('rect',{x:0,y:0,width:320,height:200,style:'fill:#dfeccf'},svg);
+  el('rect',{x:0,y:0,width:320,height:26,style:'fill:#f4d7d3'},svg);txt(svg,160,17,'↑ לבנון (המיקום המזויף)','fill:var(--no)');
   house(svg,180,140,40,22);pilot(svg,60,180);const H=el('g',{},svg);el('circle',{cx:70,cy:150,r:9,style:'fill:none;stroke:var(--go);stroke-width:2'},H);txt(svg,70,154,'H','fill:var(--go)');
   const ghostLine=el('line',{style:'stroke:var(--no);stroke-dasharray:3 3'},svg);const ghost=droneTop(svg,'var(--no)');S(ghost,'opacity:.45');
   const gl=txt(svg,0,0,'מה שהרחפן חושב','fill:var(--no);font-size:10px');const real=droneTop(svg);const rl=txt(svg,0,0,'איפה הוא באמת','font-size:10px');
@@ -974,7 +1043,7 @@ sims.alt=box=>{const {svg,st,btn,range}=frame(box,200);ground(svg,180);house(svg
 
 // 4. Compass
 sims.cmp=box=>{const {svg,st,btn}=frame(box,200,'"טואלט בול": המצפן משקר בכמה מעלות, והרחפן מתקן לכיוון הלא נכון ונכנס לסחרור שגדל.');
-  el('rect',{x:0,y:0,width:320,height:200,style:'fill:light-dark(#dfeccf,#16261a)'},svg);
+  el('rect',{x:0,y:0,width:320,height:200,style:'fill:#dfeccf'},svg);
   const car=el('g',{},svg);el('rect',{x:30,y:140,width:46,height:24,rx:6,style:'fill:var(--mute)'},car);txt(car,53,180,'רכב / גג פח','font-size:10px');
   const field=[0,1,2,3].map(i=>el('ellipse',{cx:53,cy:152,rx:30+i*16,ry:18+i*10,style:'fill:none;stroke:var(--no);stroke-dasharray:3 4'},svg));
   const trail=el('polyline',{style:'fill:none;stroke:var(--acc);stroke-width:1.5;opacity:.6'},svg);const tgtM=el('circle',{cx:200,cy:90,r:4,style:'fill:var(--go)'},svg);
@@ -991,8 +1060,8 @@ sims.cmp=box=>{const {svg,st,btn}=frame(box,200,'"טואלט בול": המצפן
 
 // 5. Link loss
 sims.link=box=>{const {svg,st,btn}=frame(box,200,'אחרי יותר מ-6 שניות בלי קשר הרחפן מפעיל את פעולת החירום (בדרך כלל RTH).');
-  el('rect',{x:0,y:0,width:320,height:200,style:'fill:light-dark(#dfeccf,#16261a)'},svg);
-  el('rect',{x:150,y:70,width:60,height:60,style:'fill:light-dark(#d9cbb8,#3a3226);stroke:var(--mute)'},svg);txt(svg,180,104,'בניין');
+  el('rect',{x:0,y:0,width:320,height:200,style:'fill:#dfeccf'},svg);
+  el('rect',{x:150,y:70,width:60,height:60,style:'fill:#d9cbb8;stroke:var(--mute)'},svg);txt(svg,180,104,'בניין');
   pilot(svg,40,190);const H=el('circle',{cx:60,cy:170,r:8,style:'fill:none;stroke:var(--go);stroke-width:2'},svg);txt(svg,60,174,'H','fill:var(--go)');
   const ray=el('line',{x1:44,y1:172,style:'stroke-width:2;stroke-dasharray:5 4'},svg);const scr=el('g',{transform:'translate(232 8)'},svg);el('rect',{width:80,height:48,rx:4,style:'fill:#000'},scr);const scT=el('text',{x:40,y:28,'text-anchor':'middle',style:'fill:#fff;font-size:10px'},scr);
   const d=droneTop(svg);let gps=true,P=[110,60],tgt=[110,60],lost=0,fs=null,t=0,sc=1;
