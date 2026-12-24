@@ -3,29 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#24313a">
+<meta name="theme-color" content="#08121c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="מתי טסים">
 <title>מתי טסים</title>
-<link rel="preload" as="image" href="hero.jpg">
+<link rel="preload" as="image" href="img/drone.webp" media="(orientation:portrait)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: field tool, calm and direct, readable in sunlight with one hand.
-   IDEA: a drone operator's site: aerial photo on top, the answer written on it, a light data sheet below.
-   COLOUR and TYPE: photo header, light sheet, one blue; green/amber/red verdicts; Assistant.
+   IDEA: a drone operator's site: aerial pictures fly behind the whole screen (.stage), the answer is written on them, data sits on solid cards.
+   COLOUR and TYPE: live photos, dark nav, electric blue; full green/yellow/red verdicts; Assistant.
+   MOTION: slides cross-fade like an ad reel, screens and cards rise in (rise()), all off under reduced motion.
    LAYOUT: five screens (body[data-tab]) with a fixed bottom nav, max 720px. */
 :root{color-scheme:light;
---bg:#f3f5f6;--card:#fff;--ink:#12202b;--mute:#4c5b66;--line:#dce2e6;--sky:#24313a;
+--bg:#eef4fa;--card:#fff;--ink:#12202b;--mute:#4c5b66;--line:#dce2e6;--sky:#24313a;
 --go:#1e7f4f;--go-bg:#ddf1e6;--wa:#8a5a00;--wa-bg:#fcebc4;
---no:#b3261e;--no-bg:#fbdedb;--acc:#0f5fa8;--acc-bg:#e2edf7}
+--no:#b3261e;--no-bg:#fbdedb;--acc:#0b5cd6;--acc-bg:#dfeaff;--ease:cubic-bezier(.4,0,.6,1);--out:cubic-bezier(.2,.7,.2,1)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Assistant,system-ui,sans-serif;overflow-x:clip}
+html{background:#08121c}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 Assistant,system-ui,sans-serif;overflow-x:clip}
 html{scroll-padding:12px 0 110px}
-.hero{position:relative;color:#fff;background:var(--sky) url(hero.jpg) 50% 55%/cover;isolation:isolate}
-.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(9,20,29,.45) 0%,rgba(9,20,29,.62) 45%,rgba(9,20,29,.84) 85%)}
-.hin{max-width:720px;margin:0 auto;min-height:190px;padding:max(18px,env(safe-area-inset-top)) 20px 44px;display:flex;flex-direction:column;justify-content:space-between;gap:18px}
+.stage{position:fixed;inset:0;height:100vh;height:100lvh;z-index:-1;overflow:hidden;background:#08121c;pointer-events:none}
+.stage picture{position:absolute;inset:0;opacity:0;transition:opacity 1s var(--ease)}.stage picture.on{opacity:1}
+.stage img{width:100%;height:100%;object-fit:cover;display:block;will-change:transform}
+.stage picture.go img{animation:fly1 9s linear both}.stage picture.go.m1 img{animation-name:fly2}.stage picture.go.m2 img{animation-name:fly3}
+@keyframes fly1{from{transform:scale(1.04)}to{transform:scale(1.32) translateY(-2%)}}
+@keyframes fly2{from{transform:scale(1.28) translateX(9%)}to{transform:scale(1.28) translateX(-9%) rotate(-1.2deg)}}
+@keyframes fly3{from{transform:scale(1.42) translateY(9%) rotate(1.5deg)}to{transform:scale(1.08)}}
+.stage::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,14,24,.5) 0%,rgba(5,14,24,.3) 14%,rgba(5,14,24,.6) 32%,rgba(5,14,24,.66) 50%,rgba(5,14,24,.5) 100%)}
+.paused .stage img,.paused .reel .track,.paused .segs i.on::after{animation-play-state:paused!important}
+.hero{position:relative;color:#fff;text-shadow:0 1px 14px rgba(5,14,24,.55)}
+.reelbar{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px;font-weight:600}
+.reelbar #cap{flex:1}
+.segs{display:flex;gap:4px;width:96px;flex:none}.segs i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.4);overflow:hidden}
+.segs i.on::after{content:"";display:block;height:100%;background:#fff;transform-origin:100% 0;animation:seg 5s linear both}@keyframes seg{from{transform:scaleX(0)}}
+.reelbar button{min-height:44px;width:44px;padding:0;border-radius:50%;border-color:rgba(255,255,255,.5);background:rgba(8,18,28,.55);color:#fff;display:grid;place-items:center}
+.reelbar svg{width:18px;height:18px;fill:currentColor}
+.reel{margin:0 -14px 12px;overflow:hidden;padding:2px 0;direction:ltr;contain:content}
+.reel .track{display:flex;gap:8px;width:max-content;animation:reel 34s linear infinite}@keyframes reel{to{transform:translateX(-50%)}}
+.reel button{flex:none;width:172px;height:112px;padding:0;border:0;border-radius:14px;overflow:hidden;position:relative;background:#16324a}
+.reel img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s var(--out)}.reel button:hover img{transform:scale(1.07)}
+.reel button:last-child{margin-inline-end:8px}
+.reel:has(:focus-visible) .track{animation-play-state:paused}
+.reel span{position:absolute;inset:auto 0 0;padding:18px 10px 7px;font-size:13px;font-weight:700;line-height:1.2;color:#fff;text-align:right;direction:rtl;white-space:normal;background:linear-gradient(transparent,rgba(5,14,24,.85))}
+button,.btnlink,.nextstop,.nav a{transition:background-color .33s ease,color .33s ease,border-color .33s ease,box-shadow .33s ease,transform .2s var(--out)}
+button:active,.btnlink:active,.nextstop:active{transform:scale(.96)}
+.hin{max-width:720px;margin:0 auto;min-height:190px;padding:max(18px,env(safe-area-inset-top)) 20px 18px;display:flex;flex-direction:column;justify-content:space-between;gap:18px}
 .htop{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
 .brand{font-size:20px;font-weight:800;flex:none}
 .place{border-radius:22px;border-color:rgba(255,255,255,.55);background:rgba(9,20,29,.6);color:#fff;font-weight:700;display:flex;align-items:center;gap:6px}
@@ -37,20 +62,18 @@ html{scroll-padding:12px 0 110px}
 #nowSub{font-size:14px;color:#e4ebf0;margin-top:10px}#nowSub .err{color:#ffc9c3}
 body:not([data-tab=wx]) .wxonly{display:none}
 body[data-tab=wx] .hin{min-height:440px}
-body[data-tab=wx] .hero::before{background:linear-gradient(180deg,rgba(9,20,29,.62) 0%,rgba(9,20,29,.12) 32%,rgba(9,20,29,.82) 76%)}
 body[data-tab=wx] .hero h1{font-size:54px;line-height:1}body[data-tab=wx] .hero h1.long{font-size:38px;line-height:1.05}
-body[data-tab=route] .hero{background-position:10% 70%}body[data-tab=map] .hero{background-position:50% 20%}body[data-tab=log] .hero{background-position:95% 40%}body[data-tab=jam] .hero{background-position:0 100%}
 svg{flex:none}.ic svg,.nav svg,.place svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
-.nav{position:fixed;inset-inline:0;bottom:0;z-index:1200;background:#fff;border-top:1px solid var(--line);padding:6px 6px max(10px,env(safe-area-inset-bottom))}
+.nav{position:fixed;inset-inline:0;bottom:0;z-index:1200;background:rgba(8,18,28,.96);padding:6px 6px max(10px,env(safe-area-inset-bottom))}
 .nav div{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
-.nav a{min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600;color:#566570;text-decoration:none;border-radius:10px}
-.nav a.on{color:var(--acc);font-weight:800}.nav a:focus-visible{outline:3px solid var(--acc)}
-.nextstop{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:60px;border-radius:14px;background:var(--acc);color:#fff;padding:10px 16px;margin:0 0 12px;text-decoration:none;line-height:1.3}
+.nav a{min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600;color:#c4d2de;text-decoration:none;border-radius:10px}
+.nav a.on{background:var(--acc);color:#fff;font-weight:800}.nav a:focus-visible{outline:3px solid #7fc4ff}
+.nextstop{box-shadow:0 6px 24px rgba(5,14,24,.3);display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:60px;border-radius:14px;background:var(--acc);color:#fff;padding:10px 16px;margin:0 0 12px;text-decoration:none;line-height:1.3}
 .nextstop b{display:block;font-size:18px;font-weight:800}.nextstop span span{font-size:15px}
-main{position:relative;max-width:720px;margin:-24px auto 0;padding:16px 14px 110px;background:var(--bg);border-radius:24px 24px 0 0}
+main{position:relative;max-width:720px;margin:0 auto;padding:6px 14px 110px}
 main[hidden]{display:none}
 .card{background:var(--card);border-radius:16px;padding:14px;margin:0 0 12px}
-.card.flat{background:none;padding:0;margin:0 0 14px}
+.card{box-shadow:0 6px 24px rgba(5,14,24,.22)}
 h2{font-size:18px;font-weight:800;margin:0 0 8px}
 button,input,select{font:inherit;font-size:16px;color:inherit}
 button{min-height:48px;border-radius:12px;border:1px solid #cfd7dc;font-weight:600;background:var(--card);padding:0 14px;cursor:pointer}
@@ -76,23 +99,22 @@ input,select{min-height:48px;border:1px solid #cfd7dc;border-radius:12px;padding
 .hhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 0 8px}.hhead h2{margin:0}
 .strip{display:grid;gap:4px}
 .hr{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 0 12px;border:0;border-radius:12px;height:auto;line-height:1}
-.hr.L0{background:var(--go-bg)}.hr.L1{background:var(--wa-bg)}.hr.L2{background:var(--no-bg)}
-.hr.L0 svg{color:var(--go)}.hr.L1 svg{color:var(--wa)}.hr.L2 svg{color:var(--no)}
+.hr.L0{background:#0f7f4c;color:#fff}.hr.L1{background:#ffc22e;color:#12202b}.hr.L2{background:#c42b2b;color:#fff}
 .hr svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .hr .t{font-size:14px;font-weight:700}.hr .v{font-size:18px;font-weight:800}
-.hr.split{outline:2px dashed #7d8a94;outline-offset:-2px}.hr.on{box-shadow:0 0 0 3px var(--acc)}
+.hr.split{outline:2px dashed currentColor;outline-offset:-4px}.hr.on{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--acc)}
 .hr:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .det{background:var(--card);border-radius:14px;padding:12px 14px;margin-top:10px;font-size:15px}
 .det .big{font-size:20px}.det p{margin:4px 0 8px}
 .dis{display:inline-block;font-size:12px;border:1px dashed currentColor;border-radius:6px;padding:0 5px;margin-inline-start:4px}
 .det table{width:100%;border-collapse:collapse;font-size:14px}.det td,.det th{padding:4px;text-align:start;white-space:nowrap;border-top:1px solid var(--line)}
 .win{display:grid;gap:6px;margin-top:6px}
-.win div{padding:8px 10px;border-radius:10px;background:var(--go-bg)}
-.win div.w2{background:var(--wa-bg)}
+.win div{padding:10px 12px;border-radius:12px;background:#0f7f4c;color:#fff}
+.win div.w2{background:#ffc22e;color:#12202b}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 label{font-size:14px;color:var(--mute);display:block}
 .stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
-.stat b{display:block;font-size:24px}.stat .basis b{display:inline;font-size:inherit}.stat .basis div{margin:4px 0}
+.stat>div{background:var(--acc-bg);border-radius:12px;padding:10px 6px}.stat>div:first-child{background:var(--acc);color:#fff}.stat>div:first-child .mute{color:#e3edff}.stat b{display:block;font-size:26px;font-weight:800}.stat .basis b{display:inline;font-size:inherit}.stat .basis div{margin:4px 0}
 button.mini{min-height:32px;padding:2px 12px;font-size:13px;margin-top:4px}.dayed{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}.dayed label{display:block;margin:6px 0}.dayed textarea,.dayed select{width:100%;box-sizing:border-box;font:inherit}
 table.log{width:100%;border-collapse:collapse;font-size:14px}table.log td,table.log th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:start}
 .scroll{overflow-x:auto}
@@ -113,7 +135,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 .slider{width:100%;accent-color:var(--acc);min-height:44px}
 .mapctl{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
 .legend{display:flex;gap:10px;font-size:13px;color:var(--mute);flex-wrap:wrap}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:4px}
-.stops{margin:0 0 12px;background:var(--card);border-radius:16px;padding:6px 14px}
+.stops{box-shadow:0 6px 24px rgba(5,14,24,.22);margin:0 0 12px;background:var(--card);border-radius:16px;padding:6px 14px}
 .stop{display:grid;grid-template-columns:52px 30px minmax(0,1fr);gap:10px;padding:4px 0;position:relative}
 .stop::before,.drive::before{content:"";position:absolute;inset-inline-start:75.5px;top:0;bottom:0;width:3px;background:#b9c4cb}
 .stops>.drive:first-child::before{top:50%}.stops>.drive:last-child::before{bottom:50%}
@@ -122,7 +144,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 .stop .n{position:relative;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800}
 .stop .when{font-weight:800;font-size:19px;line-height:30px;font-variant-numeric:tabular-nums}
 .drive{position:relative;font-size:14px;color:var(--mute);padding:7px 0;padding-inline-start:102px}
-.btnlink{display:inline-flex;align-items:center;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid #cfd7dc;color:inherit;text-decoration:none;font-weight:700}
+.btnlink{display:inline-flex;align-items:center;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid #cfd7dc;background:var(--card);color:#12202b;text-shadow:none;text-decoration:none;font-weight:700}
 .btnlink.go{display:flex;justify-content:center;min-height:56px;border:0;background:var(--acc);color:#fff;font-size:18px;font-weight:800;margin-bottom:10px}
 .flew{width:100%;min-height:60px;border:0;background:var(--go);color:#fff;font-size:21px;font-weight:800;margin-bottom:8px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -154,13 +176,16 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 .sim .hint{font-size:12px;color:var(--mute);padding:0 10px 8px}
 .sim .bad{color:var(--no)}.sim .ok{color:var(--go)}.sim .wa{color:var(--wa)}
 #jamVerdict{font-weight:800;font-size:18px;margin-top:8px}
-@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.planhead{color:#fff;text-shadow:0 1px 14px rgba(5,14,24,.7);padding:0 4px}.planhead .mute{color:#e4ebf0}
+@media(prefers-reduced-motion:reduce){.toast,.stage picture{transition:none}.stage img,.reel .track,.segs i::after{animation:none!important}.reel{overflow-x:auto}}
 </style>
 </head>
 <body>
+<div class="stage" id="stage" aria-hidden="true"><picture data-src="drone"></picture><picture data-src="roofs"></picture><picture data-src="kinneret"></picture><picture data-src="gush-halav"></picture><picture data-src="farm"></picture><picture data-src="sussita"></picture></div>
 <header class="hero"><div class="hin">
   <div class="htop"><span class="brand">מתי טסים</span><button type="button" class="place wxonly" id="placeBtn" aria-expanded="false" aria-controls="placeCard"><span id="hdrPlace">בחר מיקום</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
-  <div><h1 id="nowLine">מתי טסים</h1><p class="sub" id="heroSub"></p><div class="facts wxonly" id="facts"></div><div class="wxonly" id="nowSub" role="status"></div></div>
+  <div><h1 id="nowLine">מתי טסים</h1><p class="sub" id="heroSub"></p><div class="facts wxonly" id="facts"></div><div class="wxonly" id="nowSub" role="status"></div>
+    <div class="reelbar"><span id="cap"></span><span class="segs" id="segs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><button type="button" id="reelBtn" aria-label="עצור את התמונות"></button></div></div>
 </div></header>
 <main id="wxPage">
 
@@ -175,7 +200,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
   <div class="chips" id="saved"></div>
 </section>
 
-<section class="card flat" id="forecast" data-p="wx" hidden>
+<section class="card" id="forecast" data-p="wx" hidden>
   <div class="days" id="days"></div>
   <div class="hhead"><h2 id="hoursTitle">שעה אחרי שעה</h2><span class="mute">משבים בקמ״ש</span></div>
   <div id="hours"></div>
@@ -185,6 +210,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 <a class="nextstop" id="nextStop" data-p="wx" href="#route" hidden></a>
 
 
+<div class="reel" id="reel" role="group" aria-label="סרט תמונות אוויר. לחיצה מציגה את התמונה ברקע"><div class="track"><button type="button" data-slide="0"><img src="img/drone-s.webp" alt="" width="172" height="112" loading="lazy"><span>רחפן באוויר</span></button><button type="button" data-slide="1"><img src="img/roofs-s.webp" alt="" width="172" height="112" loading="lazy"><span>פאנלים סולאריים על גג, מבט מרחפן</span></button><button type="button" data-slide="2"><img src="img/kinneret-s.webp" alt="" width="172" height="112" loading="lazy"><span>הר האושר, מעל הכנרת</span></button><button type="button" data-slide="3"><img src="img/gush-halav-s.webp" alt="" width="172" height="112" loading="lazy"><span>גוש חלב מהאוויר</span></button><button type="button" data-slide="4"><img src="img/farm-s.webp" alt="" width="172" height="112" loading="lazy"><span>גגות משק מהאוויר</span></button><button type="button" data-slide="5"><img src="img/sussita-s.webp" alt="" width="172" height="112" loading="lazy"><span>סוסיתא, מעל הכנרת</span></button><button type="button" data-slide="0" tabindex=-1 aria-hidden=true><img src="img/drone-s.webp" alt="" width="172" height="112" loading="lazy"><span>רחפן באוויר</span></button><button type="button" data-slide="1" tabindex=-1 aria-hidden=true><img src="img/roofs-s.webp" alt="" width="172" height="112" loading="lazy"><span>פאנלים סולאריים על גג, מבט מרחפן</span></button><button type="button" data-slide="2" tabindex=-1 aria-hidden=true><img src="img/kinneret-s.webp" alt="" width="172" height="112" loading="lazy"><span>הר האושר, מעל הכנרת</span></button><button type="button" data-slide="3" tabindex=-1 aria-hidden=true><img src="img/gush-halav-s.webp" alt="" width="172" height="112" loading="lazy"><span>גוש חלב מהאוויר</span></button><button type="button" data-slide="4" tabindex=-1 aria-hidden=true><img src="img/farm-s.webp" alt="" width="172" height="112" loading="lazy"><span>גגות משק מהאוויר</span></button><button type="button" data-slide="5" tabindex=-1 aria-hidden=true><img src="img/sussita-s.webp" alt="" width="172" height="112" loading="lazy"><span>סוסיתא, מעל הכנרת</span></button></div></div>
 <section class="card" id="summary" data-p="wx" hidden>
   <h2>חלונות הטיסה הקרובים</h2>
   <div class="win" id="windows"></div>
@@ -219,7 +245,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
   <div class="legend"><span><i class="g"></i>טוב לטוס</span><span><i class="w"></i>זהירות</span><span><i class="n"></i>לא לטוס</span><span id="legAlt"></span></div>
 </section>
 
-<section class="card flat" id="logCard" data-p="log">
+<section class="card" id="logCard" data-p="log">
   <h2>איך היה בנקודה הזאת?</h2>
   <button class="flew" data-flew="yes">✓ טסתי</button>
   <div class="two"><button data-flew="wx">בוטל בגלל מזג אוויר</button><button data-flew="other">בוטל, סיבה אחרת</button></div>
@@ -254,7 +280,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
 <section class="card mute" id="srcCard" data-p="wx">
   <b>מקור הנתונים:</b> Open-Meteo, שמונה מודלים: ECMWF ו-ECMWF AI (אירופה), ICON (גרמניה), GFS (ארה״ב), Météo-France, UK Met Office, GEM (קנדה) ו-JMA (יפן). הפסיקה בכל שעה היא לפי החציון של המודלים (לא לפי המחמיר ביותר), ומסומן "חלוקים" כששליש מהמודלים או יותר חושבים אחרת. הרוח נבדקת לכל טווח הגבהים מהקרקע ועד גובה הטיסה (50 מ׳), והפסיקה לפי הגובה הסוער ביותר בטווח. החישוב מבוסס על התחזית ל-10 ול-80 מטר.
   <div id="srcMeta" style="margin-top:6px"></div>
-  <div style="margin-top:6px">צילום הרקע: מיכאל איזנברג, סוסיתא והכנרת, <a href="https://commons.wikimedia.org/wiki/File:Sussita_and_Kinneret_-_Aerial_photography_May_2017.jpg" target="_blank" rel="noopener">ויקישיתוף</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.he" target="_blank" rel="noopener">CC BY-SA 4.0</a> (נחתך והוקטן).</div>
+  <details style="margin-top:8px"><summary>קרדיט לצילומים</summary>התמונות מוויקישיתוף, נחתכו והוקטנו: <a href="https://commons.wikimedia.org/wiki/File:Flying_DJI_Mavic_Pro.jpg" target="_blank" rel="noopener">רחפן</a> (SimonWaldherr, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC <span dir="ltr">BY-SA 4.0</span></a>), <a href="https://commons.wikimedia.org/wiki/File:Schiedlberg_Ortsansicht_20240907131930_0025_D-Pano.jpg" target="_blank" rel="noopener">פאנלים על גג</a> (Isiwal, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC <span dir="ltr">BY-SA 4.0</span></a>), <a href="https://commons.wikimedia.org/wiki/File:PikiWiki_Israel_69024_mount_of_beatitudes_tabgha.jpg" target="_blank" rel="noopener">הר האושר</a> (זאב שטיין, <a href="https://creativecommons.org/licenses/by/2.5/" target="_blank" rel="noopener">CC <span dir="ltr">BY 2.5</span></a>), <a href="https://commons.wikimedia.org/wiki/File:PikiWiki_Israel_76829_the_settlement_of_gush_halav.jpg" target="_blank" rel="noopener">גוש חלב</a> (זאב שטיין, <a href="https://creativecommons.org/licenses/by/2.5/" target="_blank" rel="noopener">CC <span dir="ltr">BY 2.5</span></a>), <a href="https://commons.wikimedia.org/wiki/File:Ried_im_Traunkreis_Weigersdorf-DJI_20240827123628_0014.jpg" target="_blank" rel="noopener">גגות משק</a> (Isiwal, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC <span dir="ltr">BY-SA 4.0</span></a>), <a href="https://commons.wikimedia.org/wiki/File:Sussita_and_Kinneret_-_Aerial_photography_May_2017.jpg" target="_blank" rel="noopener">סוסיתא</a> (מיכאל איזנברג, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC <span dir="ltr">BY-SA 4.0</span></a>).</details>
 </section>
 </main>
 <main id="jamPage" class="jam" hidden>
@@ -521,8 +547,41 @@ const dayDiff=(a,b)=>Math.round((Date.parse(b+'T00:00Z')-Date.parse(a+'T00:00Z')
 const TABS={wx:'',route:'',map:'',log:'',jam:''};
 const curTab=()=>{const h=location.hash.slice(1);return h in TABS?h:'wx'};
 const HERO={wx:{t:'מתי טסים',s:''},route:{t:'תכנון יום עבודה',s:'יוצאים מחוקוק וחוזרים לחוקוק'},map:{t:'מפת רוחות',s:'לחיצה על המפה מראה את התנאים שם'},log:{t:'יומן טיסות',s:''},jam:{t:'שיבושים',s:'מה בודקים לפני ההמראה, ומה עושים באוויר'}};
-function hero(){const k=curTab(),o=HERO[k];$('nowLine').innerHTML=o.t;$('nowLine').classList.toggle('long',!!o.long||k==='wx'&&!o.h);$('heroSub').innerHTML=o.s;
-  const h=k==='wx'&&o.h;$('facts').innerHTML=h?`<div><b><span dir="ltr">${f1(h.wa)}</span> <small>קמ״ש</small></b>רוח עד ${S.alt} מ׳</div><div><b><span dir="ltr">${f1(h.g)}</span> <small>קמ״ש</small></b>משבים</div><div><b dir="ltr" style="text-align:right">${h.pp==null?'–':Math.round(h.pp)+'%'}</b>סיכוי לגשם</div>`:''}
+let heroKey='';
+function hero(){const k=curTab(),o=HERO[k];const key=k+o.t+o.s,fresh=key!==heroKey;heroKey=key;$('nowLine').innerHTML=o.t;$('nowLine').classList.toggle('long',!!o.long||k==='wx'&&!o.h);$('heroSub').innerHTML=o.s;
+  const h=k==='wx'&&o.h;$('facts').innerHTML=h?`<div><b><span dir="ltr">${f1(h.wa)}</span> <small>קמ״ש</small></b>רוח עד ${S.alt} מ׳</div><div><b><span dir="ltr">${f1(h.g)}</span> <small>קמ״ש</small></b>משבים</div><div><b dir="ltr" style="text-align:right">${h.pp==null?'–':Math.round(h.pp)+'%'}</b>סיכוי לגשם</div>`:'';if(fresh)rise([$('nowLine'),$('heroSub'),...$('facts').children],26,80)}
+
+/* ---------- motion ---------- */
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+function rise(els,dy=36,step=70){ // cards and lines rise in; nothing is hidden beforehand, so a skipped animation never hides content
+  if(still.matches||!document.body.animate)return;
+  [...els].forEach((e,i)=>e.animate([{opacity:0,transform:`translateY(${dy}px)`},{opacity:1,transform:'none'}],{duration:560,delay:Math.min(i,8)*step,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'}))}
+let seen=null;
+function watchCards(){ // each card rises once per visit to a screen, when it scrolls into view
+  if(seen)seen.disconnect();if(!('IntersectionObserver' in window))return;let n=0,t=0;
+  seen=new IntersectionObserver(es=>{const now=performance.now();if(now-t>300)n=0;t=now;es.filter(e=>e.isIntersecting).forEach(e=>{seen.unobserve(e.target);if(!still.matches&&e.target.animate)e.target.animate([{opacity:0,transform:'translateY(40px)'},{opacity:1,transform:'none'}],{duration:600,delay:n++*70,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'})})},{rootMargin:'0px 0px -4% 0px'});
+  document.querySelectorAll('main:not([hidden])>*').forEach(e=>seen.observe(e))}
+/* ---------- moving pictures ---------- */
+const SLIDES=['רחפן באוויר', 'פאנלים סולאריים על גג, מבט מרחפן', 'הר האושר, מעל הכנרת', 'גוש חלב מהאוויר', 'גגות משק מהאוויר', 'סוסיתא, מעל הכנרת'];
+const reel={i:-1,h:0,off:store.get('still',false)};
+const saver=()=>!!(navigator.connection&&navigator.connection.saveData);
+function slideImg(i){const p=$('stage').children[i];if(!p.firstChild){const k=p.dataset.src;p.innerHTML=`<source media="(orientation:landscape)" srcset="img/${k}-wide.webp"><img alt="" src="img/${k}.webp">`}return p.querySelector('img')}
+async function showSlide(i){
+  const n=SLIDES.length;i=(i+n)%n;const im=slideImg(i),p=im.parentNode,tk=reel.tk=(reel.tk||0)+1;
+  try{await im.decode()}catch(e){if(!im.naturalWidth){if(tk===reel.tk)nextIn(1500,i);return}}
+  if(tk!==reel.tk)return;
+  const all=[...$('stage').children];p.className='go m'+i%3;void im.offsetWidth;p.classList.add('on');
+  all.forEach(q=>{if(q!==p&&q.classList.contains('on')){q.classList.remove('on');setTimeout(()=>{if(!q.classList.contains('on'))q.className=''},1100)}});
+  reel.i=i;$('cap').textContent=SLIDES[i];[...$('segs').children].forEach((s,j)=>s.classList.toggle('on',j===i));nextIn(5000,i)}
+function nextIn(ms,i){clearTimeout(reel.h);if(reel.off||still.matches||saver()||document.hidden||curTab()==='map')return;reel.h=setTimeout(()=>showSlide(i+1),ms)}
+function reelState(){const stop=reel.off||still.matches||curTab()==='map'||document.hidden;document.body.classList.toggle('paused',stop); // still on the map screen: the wind lines already move there
+  $('reelBtn').innerHTML=reel.off?'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>':'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';$('reelBtn').setAttribute('aria-label',reel.off?'הפעל את התמונות':'עצור את התמונות');
+  if(stop)clearTimeout(reel.h);else if(reel.i>=0)nextIn(2500,reel.i)}
+$('reelBtn').addEventListener('click',()=>{reel.off=!reel.off;store.set('still',reel.off);reelState()});
+$('reel').addEventListener('click',e=>{const b=e.target.closest('[data-slide]');if(!b)return;showSlide(+b.dataset.slide);window.scrollTo({top:0,behavior:still.matches?'auto':'smooth'})});
+document.addEventListener('visibilitychange',reelState);
+showSlide(0);reelState();
+
 function placeOpen(v){$('placeCard').hidden=!v;$('placeBtn').setAttribute('aria-expanded',v)}
 $('placeBtn').addEventListener('click',()=>{const v=$('placeCard').hidden;placeOpen(v);if(v)$('placeCard').scrollIntoView({block:'center'})});
 function nextStop(){ // from the last planned route, while it is still relevant
@@ -533,7 +592,8 @@ function nextStop(){ // from the last planned route, while it is still relevant
 function showTab(){const k=curTab();document.body.dataset.tab=k;$('jamPage').hidden=k!=='jam';$('wxPage').hidden=k==='jam';
   document.querySelectorAll('[data-p]').forEach(e=>{e.style.display=e.dataset.p===k?'':'none'});
   document.querySelectorAll('.nav a').forEach(a=>{const on=a.dataset.tab===k;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  hero();window.scrollTo(0,0);if(k==='map')mapShown();else playStop()}
+  const pg=$(k==='jam'?'jamPage':'wxPage');if(k==='wx')$('summary').before($('reel'));else if(k!=='map')pg.append($('reel'));$('reel').style.display=k==='map'?'none':'';
+  hero();window.scrollTo(0,0);watchCards();reelState();if(k==='map')mapShown();else playStop()}
 const f1=v=>v==null?'–':String(Math.round(v*3.6)); // speeds are stored in m/s and always shown in km/h
 function detail(h){return `<div class="det"><div class="big" style="color:var(--${['go','wa','no'][h.L]})"><span dir="ltr">${h.hh}:00</span> ${TAG[h.L]}${h.dis?' <span class="dis">המודלים חלוקים</span>':''}</div>
   <p>${h.reasons.length?'<b>סיבה:</b> '+esc(h.reasons.join(', '))+'<br>':''}רוח ${f1(h.wa)}, משבים ${f1(h.g)} קמ״ש. גשם ${h.p==null?'–':h.p.toFixed(1)} מ״מ${h.pp!=null?' ('+Math.round(h.pp)+'%)':''}. ראות ${h.vis==null?'–':(h.vis/1000>=10?'10+':(h.vis/1000).toFixed(1))} ק״מ.</p>
@@ -690,7 +750,7 @@ $('gpsBtn').addEventListener('click',()=>{if(!navigator.geolocation){toast('המ
   navigator.geolocation.getCurrentPosition(p=>choose({name:'המיקום שלי',lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4)}),()=>toast('לא התקבלה הרשאת מיקום'),{timeout:15000})});
 $('saved').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){places.splice(+d.dataset.del,1);store.set('places',places);render();return}
   const b=e.target.closest('[data-i]');if(b){cur=places[+b.dataset.i];store.set('cur',cur);data=null;selDay=null;openHour=null;placeOpen(false);render();load();if(map)drawMap()}});
-$('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){selDay=b.dataset.d;openHour=null;render()}});
+$('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){selDay=b.dataset.d;openHour=null;render();rise(document.querySelectorAll('#hours .hr'),22,35)}});
 $('hours').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){openHour=openHour===b.dataset.t?null:b.dataset.t;render()}});
 document.querySelectorAll('[data-flew]').forEach(b=>b.addEventListener('click',()=>addLog(b.dataset.flew)));
 $('copyLog').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(log));toast('היומן הועתק')}catch(e){toast('ההעתקה נחסמה')}});
@@ -867,17 +927,17 @@ function optimise(n,M,fc,start,stay,day,first=0){
 }
 async function planDay(){
   const out=$('planOut');const lines=$('planIn').value.split('\n').map(s=>s.trim()).filter(Boolean);
-  if(!lines.length){out.innerHTML='<p class="err">הכנס לפחות כתובת אחת.</p>';return}
-  if(lines.length>12){out.innerHTML='<p class="err">עד 12 כתובות ביום.</p>';return}
-  store.set('plan',$('planIn').value);out.innerHTML='<p class="mute">מאתר כתובות…</p>';
+  if(!lines.length){out.innerHTML='<p class="card err">הכנס לפחות כתובת אחת.</p>';return}
+  if(lines.length>12){out.innerHTML='<p class="card err">עד 12 כתובות ביום.</p>';return}
+  store.set('plan',$('planIn').value);out.innerHTML='<p class="card mute">מאתר כתובות…</p>';
   const defStay=+$('planStay').value||20;const stops=[];
   for(const l of lines){const m=l.match(/^(.*?)[,،]\s*(\d{1,3})\s*(דק[׳'ות]*)?\s*$/);const q=(m?m[1]:l).trim();const st=STAY[(m?m[1]:l).trim()]||(m?+m[2]:defStay);
-    let g=GEO[q];if(!g){g=await geocode(q);await sleep(1000)}if((!g||!g.length)&&q.includes(',')){const town=q.split(/[,،]/).pop().trim();g=await geocode(town);await sleep(1000)}if((!g||!g.length)&&/\d/.test(q)){g=await geocode(q.replace(/[-–]?\s*מגרש\s*\d+|\d+/g,' ').replace(/\s+/g,' ').trim());await sleep(1000)}if(!g||!g.length){out.innerHTML=`<p class="err">לא מצאתי: ${esc(q)}. נסה לכתוב גם את היישוב.</p>`;return}GEO[q]=g;stops.push({...g[0],q,stay:st})}
-  out.innerHTML='<p class="mute">מושך תחזית וזמני נסיעה…</p>';
+    let g=GEO[q];if(!g){g=await geocode(q);await sleep(1000)}if((!g||!g.length)&&q.includes(',')){const town=q.split(/[,،]/).pop().trim();g=await geocode(town);await sleep(1000)}if((!g||!g.length)&&/\d/.test(q)){g=await geocode(q.replace(/[-–]?\s*מגרש\s*\d+|\d+/g,' ').replace(/\s+/g,' ').trim());await sleep(1000)}if(!g||!g.length){out.innerHTML=`<p class="card err">לא מצאתי: ${esc(q)}. נסה לכתוב גם את היישוב.</p>`;return}GEO[q]=g;stops.push({...g[0],q,stay:st})}
+  out.innerHTML='<p class="card mute">מושך תחזית וזמני נסיעה…</p>';
   const u='https://api.open-meteo.com/v1/forecast?latitude='+stops.map(p=>p.lat).join(',')+'&longitude='+stops.map(p=>p.lon).join(',')+'&hourly='+HV.join(',')+'&daily=sunrise,sunset&models='+MODELS.map(m=>m.id).join(',')+'&timezone=Asia%2FJerusalem&forecast_days=7&wind_speed_unit=ms';
-  let raws;try{raws=await (await omFetch(u)).json();if(!Array.isArray(raws))raws=[raws]}catch(e){out.innerHTML='<p class="err">לא הצלחתי למשוך תחזית.</p>';return}
+  let raws;try{raws=await (await omFetch(u)).json();if(!Array.isArray(raws))raws=[raws]}catch(e){out.innerHTML='<p class="card err">לא הצלחתי למשוך תחזית.</p>';return}
   const fc=raws.map(r=>build(r));let FROM=HOMEPT;const nq=$('planNow').value.trim();
-  if(nq==='המיקום שלי'&&window._gpsFrom)FROM=window._gpsFrom;else if(nq){let g=GEO[nq];if(!g){g=await geocode(nq);GEO[nq]=g}if(!g||!g.length){out.innerHTML=`<p class="err">לא מצאתי: ${esc(nq)}.</p>`;return}FROM={...g[0],name:nq}}
+  if(nq==='המיקום שלי'&&window._gpsFrom)FROM=window._gpsFrom;else if(nq){let g=GEO[nq];if(!g){g=await geocode(nq);GEO[nq]=g}if(!g||!g.length){out.innerHTML=`<p class="card err">לא מצאתי: ${esc(nq)}.</p>`;return}FROM={...g[0],name:nq}}
   const fq=$('planFirst').value;const first=fq?stops.findIndex(p=>p.q===fq)+1:0;
   const {m:M,km:KM,est,src}=await driveMatrix([FROM,...stops,HOMEPT]);
   const day=$('planDay').value,start=(FROM!==HOMEPT&&day===nowLocal().slice(0,10))?mins(nowLocal().slice(11,16)):mins($('planStart').value||'07:30'),stay=stops.map(p=>p.stay);
@@ -889,8 +949,8 @@ async function planDay(){
   let totKm=0,prv=0;for(const k of r.o){totKm+=KM[prv][k];prv=k}totKm+=KM[prv][KM.length-1];
   const tdy=nowLocal().slice(0,10),nS=r.steps.length;HERO.route={t:(nS===1?'תחנה אחת':nS+' תחנות')+' '+(day===tdy?'היום':'ביום '+dayName(day)),s:'חזרה לחוקוק בערך ב־<span dir="ltr">'+hm(r.end)+'</span>'};
   store.set('lastplan',{day,stops:r.steps.map(s=>({q:stops[s.k-1].q,arr:s.arr,end:s.arr+stops[s.k-1].stay,L:s.L}))});nextStop();hero();$('planForm').open=false;
-  out.innerHTML=`<p class="big" style="margin:0 0 4px">${bad?(bad===1?'נקודה אחת':bad+' נקודות')+' בלי חלון טיסה ביום הזה':'כל הנקודות בחלון טיסה'}</p>
-   <p class="mute" style="margin:0 0 12px">יציאה מ${esc(FROM===HOMEPT?'חוקוק':FROM.name)} ב-<span dir="ltr">${hm(start)}</span>${first?', תחנה ראשונה לפי בחירתך':''}. נסיעה כוללת ${Math.round(r.steps.reduce((a,s)=>a+s.drv,0)+r.back)} דק׳, <b>${est?'כ-':''}${Math.round(totKm)} ק״מ</b>.</p>
+  out.innerHTML=`<div class="planhead"><p class="big" style="margin:0 0 4px">${bad?(bad===1?'נקודה אחת':bad+' נקודות')+' בלי חלון טיסה ביום הזה':'כל הנקודות בחלון טיסה'}</p>
+   <p class="mute" style="margin:0 0 12px">יציאה מ${esc(FROM===HOMEPT?'חוקוק':FROM.name)} ב-<span dir="ltr">${hm(start)}</span>${first?', תחנה ראשונה לפי בחירתך':''}. נסיעה כוללת ${Math.round(r.steps.reduce((a,s)=>a+s.drv,0)+r.back)} דק׳, <b>${est?'כ-':''}${Math.round(totKm)} ק״מ</b>.</p></div>
    <a class="btnlink go" href="https://waze.com/ul?ll=${ord[0].lat},${ord[0].lon}&navigate=yes" target="_blank" rel="noopener">נווט לתחנה הראשונה</a>
    <div class="stops">${r.steps.map((s,i)=>{const p=stops[s.k-1];const bd=s.L>=2?bestDay(s.k):null;return `<div class="drive">נסיעה ${Math.round(s.drv)} דק׳, ${Math.round(KM[i?r.o[i-1]:0][s.k])} ק״מ${s.wait?'. המתנה '+s.wait+' דק׳ לחלון טוב יותר':''}</div>
    <div class="stop"><span class="when" dir="ltr">${hm(s.arr)}</span><span class="n" style="background:${col[s.L]}">${i+1}</span><div><b class="nm">${esc(p.q)}</b>
