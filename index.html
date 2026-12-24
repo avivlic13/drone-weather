@@ -92,7 +92,7 @@ input,select{min-height:48px;border:1px solid #cfd7dc;border-radius:12px;padding
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 label{font-size:14px;color:var(--mute);display:block}
 .stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
-.stat b{display:block;font-size:24px}
+.stat b{display:block;font-size:24px}.stat .basis b{display:inline;font-size:inherit}.stat .basis div{margin:4px 0}
 button.mini{min-height:32px;padding:2px 12px;font-size:13px;margin-top:4px}.dayed{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}.dayed label{display:block;margin:6px 0}.dayed textarea,.dayed select{width:100%;box-sizing:border-box;font:inherit}
 table.log{width:100%;border-collapse:collapse;font-size:14px}table.log td,table.log th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:start}
 .scroll{overflow-x:auto}
@@ -543,20 +543,23 @@ function detail(h){return `<div class="det"><div class="big" style="color:var(--
 const STATS_FROM='2026-12-10'; // history and stats start here (Aviv's choice)
 const PASTPLACES={'2026-12-10':'הזורעים, נטור, קצרין, כפר הנשיא, ראש פינה, בר יוחאי','2026-12-22':'מסד, אמירים'};
 function renderLog(){
-  const scored=log.filter(e=>e.flew!=='other'&&e.L!=null&&e.t.slice(0,10)>=STATS_FROM);
-  const ok=scored.filter(e=>(e.flew==='yes'&&e.L<2)||(e.flew==='wx'&&e.L>=1)).length;
-  const opt=scored.filter(e=>e.flew==='wx'&&e.L===0).length,pes=scored.filter(e=>e.flew==='yes'&&e.L===2).length;
-  $('stats').innerHTML=`<div><b>${scored.length?Math.round(ok/scored.length*100)+'%':'–'}</b><span class="mute">התחזית צדקה (${ok}/${scored.length})</span></div><div><b>${opt}</b><span class="mute">אמרה טוב ולא טסת</span></div><div><b>${pes}</b><span class="mute">אמרה לא לטוס וטסת</span></div>`;
   const F={yes:'טסתי',wx:'בוטל בגלל מזג אוויר',other:'בוטל, סיבה אחרת'};const RANK={yes:3,wx:2,other:1};
   let calDays=[];try{calDays=CAL}catch(e){}
   const D={};for(const r of calDays)if(r.d)D[r.d]={d:r.d,flew:r.flew,places:PASTPLACES[r.d]&&!(days[r.d]&&days[r.d].edited)?[PASTPLACES[r.d]]:[],ev:[]};
   for(const e of log){const d=e.t.slice(0,10);const x=D[d]||(D[d]={d,flew:e.flew,places:[],ev:[]});if((RANK[e.flew]||0)>(RANK[x.flew]||0))x.flew=e.flew;if(e.place&&!x.places.includes(e.place))x.places.push(e.place);x.ev.push(e)}
   const rows=Object.values(D).filter(r=>r.d>=STATS_FROM&&!(days[r.d]&&days[r.d].deleted&&!r.ev.length)).sort((a,b)=>a.d<b.d?1:-1);const flown=rows.filter(r=>r.flew==='yes');const mon=nowLocal().slice(0,7);
+  // hit rate per DAY (not per stop): a day counts when it has a saved forecast for the hours and places you flew.
+  // The day's forecast = most of its stops: flyable (good or caution) or no-go.
+  const sc=[];for(const r of rows){if(r.flew==='other')continue;const ev=r.ev.filter(e=>e.L!=null&&e.flew===r.flew);if(!ev.length){sc.push({r,n:0});continue}
+    const fly=ev.filter(e=>e.L<2).length,n=ev.length,flyDay=fly*2>=n;const ok=r.flew==='yes'?flyDay:!flyDay||ev.some(e=>e.L>=1);sc.push({r,n,fly,ok,flyDay})}
+  const cnt=sc.filter(x=>x.n),okN=cnt.filter(x=>x.ok).length,opt=cnt.filter(x=>x.r.flew==='wx'&&x.flyDay&&!x.ok).length,pes=cnt.filter(x=>x.r.flew==='yes'&&!x.flyDay).length;
+  $('stats').innerHTML=`<div><b>${cnt.length?Math.round(okN/cnt.length*100)+'%':'–'}</b><span class="mute">התחזית צדקה (${okN} מתוך ${cnt.length} ימים)</span></div><div><b>${opt}</b><span class="mute">ימים שאמרה טוב ולא טסת</span></div><div><b>${pes}</b><span class="mute">ימים שאמרה לא לטוס וטסת</span></div>`+
+    `<details class="basis" style="grid-column:1/-1;text-align:start"><summary>על מה זה מבוסס</summary>${sc.map(x=>`<div><b dir="ltr">${esc(dmy(x.r.d))}</b> ${x.n?(x.ok?'✓ צדקה':'✗ טעתה')+': '+(x.r.flew==='yes'?'טסת':'ביטלת')+', ובתחנות התחזית אמרה טוב או זהירות ב-'+x.fly+' מתוך '+x.n:'<span class="mute">לא נספר: אין שעות או תחזית שמורה. אפשר להוסיף שעות ב"ערוך"</span>'}</div>`).join('')||'<span class="mute">עוד אין ימים</span>'}<p class="mute" style="margin:6px 0 0">נספר יום, לא תחנה. "זהירות" נחשב טיסה אפשרית. יום נחשב "אפשר לטוס" אם ברוב התחנות התחזית אמרה טוב או זהירות.</p></details>`;
   $('logSum').textContent='כל ימי הטיסה ('+rows.length+')';
   const nm=flown.filter(r=>r.d.startsWith(mon)).length,wx=rows.filter(r=>r.flew==='wx').length;
   HERO.log=flown.length?{t:nm?(nm===1?'טסת יום אחד החודש':'טסת '+nm+' ימים החודש'):'עוד לא טסת החודש',s:'הטיסה האחרונה: '+dayName(flown[0].d)+' <span dir="ltr">'+dmy(flown[0].d)+'</span>'+(wx?'. '+(wx===1?'יום אחד בוטל':wx+' ימים בוטלו')+' בגלל מזג אוויר':'')}:{t:'יומן טיסות',s:'אחרי כל עבודה, סמן מה קרה בפועל'};if(curTab()==='log')hero();
   $('logTable').innerHTML=rows.length?rows.map(r=>{const ev=r.ev.filter(e=>e.L!=null);const L=ev.length?Math.max(...ev.map(e=>e.L)):null;const g=ev.filter(e=>e.g!=null).map(e=>e.g);const w=ev.filter(e=>e.wa!=null).map(e=>e.wa);const ts=r.ev.map(e=>e.t.slice(11,16)).sort();
-    return `<div class="lrow"><div class="d"><b dir="ltr" style="text-align:right">${esc(dmy(r.d))}</b>${dayName(r.d)}</div><div><div class="p">${esc(r.places.join(', '))||'אזור העבודה'}</div><div class="s"><b style="color:var(--${r.flew==='yes'?'go':r.flew==='wx'?'no':'mute'})">${F[r.flew]||''}</b>${ts.length?', <span dir="ltr">'+(ts.length>1&&ts[0]!==ts[ts.length-1]?ts[0]+'–'+ts[ts.length-1]:ts[0])+'</span>':''}</div>${L==null?'':`<div class="s">התחזית אמרה: ${TAG[L]}${w.length&&g.length?', רוח '+f1(Math.max(...w))+' ומשבים '+f1(Math.max(...g))+' קמ״ש':''}</div>`}${days[r.d]&&days[r.d].note?'<div class="s">'+esc(days[r.d].note)+'</div>':''}</div><button data-edit="${r.d}">ערוך</button></div>`}).join(''):'<p class="mute">עוד אין דיווחים.</p>';
+    return `<div class="lrow"><div class="d"><b dir="ltr" style="text-align:right">${esc(dmy(r.d))}</b>${dayName(r.d)}</div><div><div class="p">${esc(r.places.join(', '))||'אזור העבודה'}</div><div class="s"><b style="color:var(--${r.flew==='yes'?'go':r.flew==='wx'?'no':'mute'})">${F[r.flew]||''}</b>${ts.length?', <span dir="ltr">'+(ts.length>1&&ts[0]!==ts[ts.length-1]?ts[0]+'–'+ts[ts.length-1]:ts[0])+'</span>':''}</div>${L==null?'':`<div class="s">התחזית אמרה: ${ev.length>1?[0,1,2].map(l=>{const c=ev.filter(e=>e.L===l).length;return c?TAG[l]+' ב-'+c:''}).filter(Boolean).join(', ')+' תחנות':TAG[L]}${w.length&&g.length?', רוח '+f1(Math.max(...w))+' ומשבים '+f1(Math.max(...g))+' קמ״ש':''}</div>`}${days[r.d]&&days[r.d].note?'<div class="s">'+esc(days[r.d].note)+'</div>':''}</div><button data-edit="${r.d}">ערוך</button></div>`}).join(''):'<p class="mute">עוד אין דיווחים.</p>';
 }
 let filling=false;
 async function fillMissing(){ // backfill the forecast for reports saved without one (no signal, forecast not loaded yet)
@@ -619,6 +622,8 @@ $('dayEd').addEventListener('click',async e=>{const box=$('dayEd'),d=box.dataset
   else if(e.target.id==='edDel'){if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='בטוח? לחץ שוב';return}deleteDay(d);box.hidden=true;box.innerHTML='';toast('היום נמחק')}
   else if(e.target.id==='edSave'){const stops=$('edStops').value.split('\n').map(s=>s.trim()).filter(Boolean);e.target.disabled=true;e.target.textContent='שומר…';
     await saveDay(d,{flew:$('edFlew').value,stops,start:$('edStart').value,end:$('edEnd').value,note:$('edNote').value.trim()});box.hidden=true;box.innerHTML='';toast('הדיווח עודכן')}});
+if(!store.get('fix1222',false))setTimeout(()=>{store.set('fix1222',true);if(log.some(e=>e.t.startsWith('2026-12-22')))return;
+  saveDay('2026-12-22',{flew:'yes',stops:['מסד','אמירים'],start:'10:00',end:'11:00',note:(days['2026-12-22']&&days['2026-12-22'].note)||''},[{lat:32.9431,lon:35.3963},{lat:32.9394,lon:35.4508}])},0);
 // one-time fix of Dec 24 (Aviv's correction): replaces whatever was saved that day
 if(!store.get('fix1224',false))setTimeout(()=>{store.set('fix1224',true);
   saveDay('2026-12-24',{flew:'yes',stops:['רמת מגשימים','קשת','קדמת צבי','נאות מרדכי','עמיר'],start:'10:00',end:'12:45',
