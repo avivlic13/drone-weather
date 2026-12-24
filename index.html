@@ -68,6 +68,7 @@ input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;pad
 label{font-size:14px;color:var(--mute);display:block}
 .stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
 .stat b{display:block;font-size:24px}
+button.mini{min-height:32px;padding:2px 12px;font-size:13px;margin-top:4px}.dayed{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}.dayed label{display:block;margin:6px 0}.dayed textarea,.dayed select{width:100%;box-sizing:border-box;font:inherit}
 table.log{width:100%;border-collapse:collapse;font-size:14px}table.log td,table.log th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:start}
 .scroll{overflow-x:auto}
 details summary{cursor:pointer;font-weight:700;min-height:32px}
@@ -192,6 +193,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;border:1px soli
   </div>
   <div class="stat" id="stats" style="margin-top:12px"></div>
   <details style="margin-top:8px" open><summary id="logSum">כל ימי הטיסה</summary><div class="scroll" id="logTable"></div>
+    <div id="dayEd" class="dayed" hidden></div>
     <div class="row" style="margin-top:8px"><button id="copyLog">העתק יומן (גיבוי)</button><button id="clearLog">מחק יומן</button></div>
   </details>
 </section>
@@ -381,7 +383,7 @@ let S=Object.assign({},DEF,store.get('set',{}));
 if(store.get('setv',1)<2){S.probW=DEF.probW;S.probN=DEF.probN;S.rainW=DEF.rainW;S.rainN=DEF.rainN;store.set('set',S);store.set('setv',2)}
 let places=store.get('places',[]);let cur=store.get('cur',null);
 let data=null,selDay=null,openHour=null;
-let log=store.get('log',[]);
+let log=store.get('log',[]);let days=store.get('days',{}); // per day: {note, edited} or {deleted}
 
 /* ---------- verdict ---------- */
 function altWind(v10,v80,h){if(v10==null)return null;let a=0.14;if(v80!=null&&v10>0.5){a=Math.log(v80/v10)/Math.log(8);a=Math.max(-0.2,Math.min(0.4,a))}return Math.max(v10,v10*Math.pow(h/10,a))} // worst wind anywhere between 10 m and the flight altitude
@@ -483,13 +485,13 @@ function renderLog(){
   $('stats').innerHTML=`<div><b>${scored.length?Math.round(ok/scored.length*100)+'%':'–'}</b><span class="mute">התחזית צדקה (${ok}/${scored.length})</span></div><div><b>${opt}</b><span class="mute">אמרה טוב ולא טסת</span></div><div><b>${pes}</b><span class="mute">אמרה לא לטוס וטסת</span></div>`;
   const F={yes:'טסתי',wx:'לא – מזג אוויר',other:'לא – אחר'};const RANK={yes:3,wx:2,other:1};
   let calDays=[];try{calDays=CAL}catch(e){}
-  const D={};for(const r of calDays)if(r.d)D[r.d]={d:r.d,flew:r.flew,places:PASTPLACES[r.d]?[PASTPLACES[r.d]]:[],ev:[]};
+  const D={};for(const r of calDays)if(r.d)D[r.d]={d:r.d,flew:r.flew,places:PASTPLACES[r.d]&&!(days[r.d]&&days[r.d].edited)?[PASTPLACES[r.d]]:[],ev:[]};
   for(const e of log){const d=e.t.slice(0,10);const x=D[d]||(D[d]={d,flew:e.flew,places:[],ev:[]});if((RANK[e.flew]||0)>(RANK[x.flew]||0))x.flew=e.flew;if(e.place&&!x.places.includes(e.place))x.places.push(e.place);x.ev.push(e)}
-  const rows=Object.values(D).filter(r=>r.d>=STATS_FROM).sort((a,b)=>a.d<b.d?1:-1);const flown=rows.filter(r=>r.flew==='yes');const mon=nowLocal().slice(0,7);
+  const rows=Object.values(D).filter(r=>r.d>=STATS_FROM&&!(days[r.d]&&days[r.d].deleted&&!r.ev.length)).sort((a,b)=>a.d<b.d?1:-1);const flown=rows.filter(r=>r.flew==='yes');const mon=nowLocal().slice(0,7);
   $('stats').innerHTML+=`<div><b>${flown.length}</b><span class="mute">ימי טיסה מתועדים</span></div><div><b>${flown.filter(r=>r.d.startsWith(mon)).length}</b><span class="mute">ימי טיסה החודש</span></div><div><b>${rows.filter(r=>r.flew==='wx').length}</b><span class="mute">ימים שבוטלו בגלל מזג אוויר</span></div>`;
   $('logSum').textContent='כל ימי הטיסה ('+rows.length+')';
   $('logTable').innerHTML=rows.length?`<table class="log"><tr><th>יום</th><th>איפה</th><th>בפועל</th><th>תחזית · רוח/משבים</th></tr>${rows.map(r=>{const ev=r.ev.filter(e=>e.L!=null);const L=ev.length?Math.max(...ev.map(e=>e.L)):null;const g=ev.filter(e=>e.g!=null).map(e=>e.g);const w=ev.filter(e=>e.wa!=null).map(e=>e.wa);
-    return `<tr><td>${dayName(r.d)} ${esc(dmy(r.d))}${r.ev.length?' · <span dir="ltr">'+r.ev.map(e=>esc(e.t.slice(11,16))).join(', ')+'</span>':''}</td><td>${esc(r.places.join(', '))||'<span class="mute">אזור העבודה</span>'}</td><td>${F[r.flew]||''}</td><td>${L==null?'<span class="mute">לא נרשמה תחזית</span>':TAG[L]+(w.length?' · '+f1(Math.max(...w))+'/'+f1(Math.max(...g)):'')}</td></tr>`}).join('')}</table>`:'<p class="mute">עוד אין דיווחים.</p>';
+    return `<tr><td>${dayName(r.d)} ${esc(dmy(r.d))}${r.ev.length?' · <span dir="ltr">'+r.ev.map(e=>(e.approx?'~':'')+esc(e.t.slice(11,16))).join(', ')+'</span>':''}<br><button class="mini" data-edit="${r.d}">ערוך</button></td><td>${esc(r.places.join(', '))||'<span class="mute">אזור העבודה</span>'}${days[r.d]&&days[r.d].note?'<div class="mute" style="font-size:13px">'+esc(days[r.d].note)+'</div>':''}</td><td>${F[r.flew]||''}</td><td>${L==null?'<span class="mute">לא נרשמה תחזית</span>':TAG[L]+(w.length?' · '+f1(Math.max(...w))+'/'+f1(Math.max(...g)):'')}</td></tr>`}).join('')}</table>`:'<p class="mute">עוד אין דיווחים.</p>';
 }
 let filling=false;
 async function fillMissing(){ // backfill the forecast for reports saved without one (no signal, forecast not loaded yet)
@@ -501,13 +503,62 @@ async function fillMissing(){ // backfill the forecast for reports saved without
     catch(err){e.tried=(e.tried||0)+1}}}finally{filling=false}
   store.set('log',log);if(changed)renderLog();
 }
-function addLog(flew){
-  if(!cur){toast('בחר קודם מיקום');return}
-  const now=nowLocal();let h=null;if(data){const {hours}=build(data.raw);h=hours.find(x=>x.t.slice(0,13)===now.slice(0,13))}
-  log.push({t:now,place:cur.name,lat:cur.lat,lon:cur.lon,flew,L:h?h.L:null,wa:h?h.wa:null,g:h?h.g:null,p:h?h.p:null});
+function hereNow(){ // where he is now: GPS + nearest town name; null if no GPS
+  return new Promise(res=>{if(!navigator.geolocation)return res(null);navigator.geolocation.getCurrentPosition(async p=>{const lat=+p.coords.latitude.toFixed(4),lon=+p.coords.longitude.toFixed(4);let name='';
+    try{const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=he&lat='+lat+'&lon='+lon);const j=await r.json();const a=j.address||{};name=a.village||a.town||a.city||a.hamlet||a.suburb||(j.name||'')}catch(e){}
+    res({name:name||(lat+', '+lon),lat,lon})},()=>res(null),{enableHighAccuracy:true,timeout:8000,maximumAge:120000})})}
+async function addLog(flew){
+  const here=await hereNow();const P=here||cur;
+  if(!P){toast('לא קיבלתי מיקום. אפשר להוסיף את התחנה ידנית בכפתור "ערוך" ביומן');return}
+  const now=nowLocal();let h=null;if(data&&!here){const {hours}=build(data.raw);h=hours.find(x=>x.t.slice(0,13)===now.slice(0,13))}
+  log.push({t:now,place:P.name,lat:P.lat,lon:P.lon,flew,L:h?h.L:null,wa:h?h.wa:null,g:h?h.g:null,p:h?h.p:null});
   store.set('log',log);if(!h)setTimeout(fillMissing,500);try{if(flew!=='other'){const d=now.slice(0,10);const r=CAL.find(x=>x.d===d);if(!r)CAL.push({d,flew});else if(flew==='yes')r.flew='yes';CAL.sort((a,b)=>a.d<b.d?-1:1);store.set('cal4',CAL);renderCal()}}catch(e){}
-  renderLog();toast('נשמר. תודה!');
+  renderLog();toast('נשמר: '+P.name+(here?'':' (המקום שבחרת למעלה)')+'. אפשר לתקן ב"ערוך"');
 }
+
+/* ---------- edit a flight day ---------- */
+const lMin=s=>+s.slice(0,2)*60+ +s.slice(3,5),lHm=m=>{const r=Math.round(m/5)*5;return pad(Math.floor(r/60)%24)+':'+pad(r%60)};
+const TIMES=(()=>{const a=[];for(let m=5*60;m<=19*60;m+=5)a.push(lHm(m));return a})();
+async function placeOf(name){ // saved place with this name, else geocode
+  const p=places.find(x=>x.name===name||x.name.split(',')[0].trim()===name);if(p)return {lat:p.lat,lon:p.lon};
+  try{const g=await geocode(name);if(g.length)return {lat:g[0].lat,lon:g[0].lon}}catch(e){}return {lat:null,lon:null}}
+async function saveDay(d,{flew,stops,start,end,note},coords){
+  const n=stops.length,a=lMin(start),b=Math.max(lMin(end),a);
+  const ents=[];for(let i=0;i<n;i++){const m=n>1?a+(b-a)*i/(n-1):a;const c=coords&&coords[i]?coords[i]:await placeOf(stops[i]);
+    ents.push({t:d+'T'+lHm(m),place:stops[i],lat:c.lat,lon:c.lon,flew,L:null,wa:null,g:null,p:null,approx:n>2&&i>0&&i<n-1})}
+  if(!n)ents.push({t:d+'T'+lHm(a),place:'',lat:null,lon:null,flew,L:null,wa:null,g:null,p:null});
+  log=log.filter(e=>e.t.slice(0,10)!==d).concat(ents).sort((x,y)=>x.t<y.t?-1:1);store.set('log',log);
+  days[d]={note:note||'',edited:true};store.set('days',days);
+  try{const r=CAL.find(x=>x.d===d);if(flew==='other'){if(r)CAL.splice(CAL.indexOf(r),1)}else if(r)r.flew=flew;else CAL.push({d,flew});CAL.sort((x,y)=>x.d<y.d?-1:1);store.set('cal4',CAL);renderCal()}catch(e){}
+  renderLog();setTimeout(fillMissing,300)}
+function deleteDay(d){log=log.filter(e=>e.t.slice(0,10)!==d);store.set('log',log);delete days[d];days[d]={deleted:true};store.set('days',days);
+  try{const i=CAL.findIndex(x=>x.d===d);if(i>=0){CAL.splice(i,1);store.set('cal4',CAL);renderCal()}}catch(e){}renderLog()}
+function openDayEd(d){
+  const ev=log.filter(e=>e.t.slice(0,10)===d).sort((x,y)=>x.t<y.t?-1:1);let stops=ev.map(e=>e.place).filter(Boolean);
+  if(!ev.length&&PASTPLACES[d]&&!(days[d]&&days[d].edited))stops=PASTPLACES[d].split(',').map(s=>s.trim());
+  let flew=ev.length?(ev.some(e=>e.flew==='yes')?'yes':ev[0].flew):'yes';try{const r=CAL.find(x=>x.d===d);if(!ev.length&&r)flew=r.flew}catch(e){}
+  const st=ev.length?lHm(lMin(ev[0].t.slice(11,16))):'08:00',en=ev.length?lHm(lMin(ev[ev.length-1].t.slice(11,16))):'16:00';
+  const opt=(v)=>TIMES.map(t=>`<option${t===v?' selected':''}>${t}</option>`).join('');
+  const box=$('dayEd');box.hidden=false;box.dataset.d=d;
+  box.innerHTML=`<h3 style="margin:0 0 8px">עריכת ${esc(dayName(d))} <span dir="ltr">${esc(dmy(d))}</span></h3>
+  <label>מה קרה<select id="edFlew"><option value="yes"${flew==='yes'?' selected':''}>טסתי</option><option value="wx"${flew==='wx'?' selected':''}>לא טסתי – מזג אוויר</option><option value="other"${flew==='other'?' selected':''}>לא טסתי – סיבה אחרת</option></select></label>
+  <label>תחנות, לפי הסדר (שורה לכל תחנה)<textarea id="edStops" rows="5">${esc(stops.join('\n'))}</textarea></label>
+  <div class="row"><label style="flex:1">התחלתי ב-<select id="edStart" dir="ltr">${opt(st)}</select></label><label style="flex:1">סיימתי ב-<select id="edEnd" dir="ltr">${opt(en)}</select></label></div>
+  <label>הערה (רוח, מה הרגשת)<textarea id="edNote" rows="3">${esc((days[d]&&days[d].note)||'')}</textarea></label>
+  <p class="mute" style="margin:4px 0">השעות של התחנות באמצע מחושבות בערך, בין שעת ההתחלה לשעת הסיום.</p>
+  <div class="row"><button class="pri" id="edSave">שמור</button><button id="edCancel">ביטול</button><button id="edDel">מחק את היום</button></div>`;
+  box.scrollIntoView({block:'nearest'})}
+$('logTable').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b)openDayEd(b.dataset.edit)});
+$('dayEd').addEventListener('click',async e=>{const box=$('dayEd'),d=box.dataset.d;
+  if(e.target.id==='edCancel'){box.hidden=true;box.innerHTML=''}
+  else if(e.target.id==='edDel'){if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='בטוח? לחץ שוב';return}deleteDay(d);box.hidden=true;box.innerHTML='';toast('היום נמחק')}
+  else if(e.target.id==='edSave'){const stops=$('edStops').value.split('\n').map(s=>s.trim()).filter(Boolean);e.target.disabled=true;e.target.textContent='שומר…';
+    await saveDay(d,{flew:$('edFlew').value,stops,start:$('edStart').value,end:$('edEnd').value,note:$('edNote').value.trim()});box.hidden=true;box.innerHTML='';toast('הדיווח עודכן')}});
+// one-time fix of Dec 24 (Aviv's correction): replaces whatever was saved that day
+if(!store.get('fix1224',false))setTimeout(()=>{store.set('fix1224',true);
+  saveDay('2026-12-24',{flew:'yes',stops:['רמת מגשימים','קשת','קדמת צבי','נאות מרדכי','עמיר'],start:'10:00',end:'12:45',
+    note:'טסתי באופן סביר. בגולן הרוחות היו קצת חזקות, וכמה פעמים המצלמה קיבלה זווית (tilt) ותיקנה את עצמה אחרי כמה רגעים. בעמק החולה היה טוב יותר ולא היו כל כך רוחות.'},
+    [{lat:32.8494,lon:35.8133},{lat:32.9806,lon:35.8211},{lat:33.0367,lon:35.7958},{lat:33.1564,lon:35.6031},{lat:33.1786,lon:35.6197}])},0)
 
 /* ---------- geocode ---------- */
 async function geocode(q){
@@ -526,7 +577,7 @@ function parseDate(s){const m=s.match(/(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))
 const AREA=[[32.79,35.53],[32.99,35.69],[32.97,35.54],[33.21,35.57],[33.17,35.61],[32.85,35.78],[33.10,35.79]]; // Tiberias, Katzrin, Rosh Pina, Kiryat Shmona, Hula, south Golan, Ein Zivan
 const PAST=['2026-08-20','2026-08-24','2026-08-26','2026-09-02','2026-09-03','2026-09-08','2026-09-22','2026-09-24','2026-09-30','2026-10-04','2026-10-05','2026-10-13','2026-10-20','2026-10-29','2026-11-05','2026-11-19','2026-11-20','2026-11-26','2026-12-01','2026-12-10','2026-12-22'];
 let CAL=store.get('cal4',PAST.map(d=>({d,flew:'yes'})));
-for(const d of PAST)if(!CAL.some(r=>r.d===d)){CAL.push({d,flew:'yes'})}CAL.sort((a,b)=>a.d<b.d?-1:1);store.set('cal4',CAL); // merge newly added past days into the phone's saved list
+for(const d of PAST)if(!CAL.some(r=>r.d===d)&&!(days[d]&&days[d].deleted)){CAL.push({d,flew:'yes'})}CAL.sort((a,b)=>a.d<b.d?-1:1);store.set('cal4',CAL); // merge newly added past days into the phone's saved list
 function renderCal(){
   $('calSum').textContent='ימי העבודה שלי ('+CAL.length+') – לחץ לעריכה';
   $('calRows').innerHTML=CAL.map((r,i)=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)">
